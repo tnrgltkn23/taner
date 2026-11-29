@@ -177,7 +177,7 @@ async function loadMola() {
   const p = out.plan;
   if (!p) {
     $('m-sub').textContent = '';
-    $('m-body').innerHTML = `<p class="empty">${{ name: 'Ad soyadınız tanımlı olmadığı için planınız eşleştirilemedi. Yöneticinize bildirin.', missing: 'Bugünkü planda adınız bulunamadı. Yöneticinize bildirin.' }[out.reason] || 'Bugün için mola planı henüz yüklenmedi.'}</p>`;
+    $('m-body').innerHTML = `<p class="empty">${{ name: 'Ad soyadınız tanımlı olmadığı için planınız eşleştirilemedi. Yöneticinize bildirin.', absent: 'Bugün izinli / raporlu olarak işaretlendiniz; mola planınız yok.', missing: 'Bugünkü planda adınız bulunamadı. Yöneticinize bildirin.' }[out.reason] || 'Bugün için mola planı henüz yüklenmedi.'}</p>`;
     return;
   }
   // Gece vardiyasında gün dönümünden sonraki saatler ertesi güne sayılır

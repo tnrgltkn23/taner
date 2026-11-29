@@ -9,6 +9,7 @@ if (EMBED) {
 }
 import {parseWorkbook} from '../parse.js';
 import {planState,scheduleFor} from '../plan-time.js';
+import {rebalance} from './rebalance.js';
 const $=id=>document.getElementById(id),node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const clock=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
@@ -16,7 +17,7 @@ const fmt=n=>n==null?'—':`${String(Math.floor(n/60)%24).padStart(2,'0')}:${Str
 const dateLabel=d=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
 const addDays=(d,n)=>{const v=new Date(d+'T12:00:00Z');v.setUTCDate(v.getUTCDate()+n);return v.toISOString().slice(0,10)};
 const monday=d=>{const day=new Date(d+'T12:00:00Z').getUTCDay();return addDays(d,-((day+6)%7))};
-let currentPlan=null,weekStart=monday(today()),queue=[],authenticated=false,lastMinute='',lastDate=today(),loadToken=0;
+let planUpdatedAt=null,preview=null,currentPlan=null,weekStart=monday(today()),queue=[],authenticated=false,lastMinute='',lastDate=today(),loadToken=0;
 $('admin-date').value=today();$('upload-start').value=today();
 async function api(path, options = {}) {
   const signal = AbortSignal.timeout(10000);
@@ -46,7 +47,7 @@ $('admin-login-form').onsubmit=async e=>{e.preventDefault();$('login-message').t
 $('admin-logout').onclick=async()=>{try{await post('admin/logout',{});showLogin();}catch(err){status(err.message);}};
 for(const tab of document.querySelectorAll('[data-panel]'))tab.onclick=()=>{for(const t of document.querySelectorAll('[data-panel]'))t.setAttribute('aria-selected',String(t===tab));for(const panel of document.querySelectorAll('[role=tabpanel]'))panel.hidden=panel.id!=='panel-'+tab.dataset.panel;if(tab.dataset.panel==='stats')renderChart();if(tab.dataset.panel==='day-plan')renderDayPlan();};
 $('admin-date').onchange=()=>{if(!$('admin-date').value)return;$('upload-start').value=$('admin-date').value;weekStart=monday($('admin-date').value);loadPlan().catch(e=>status(e.message));loadWeek().catch(e=>status(e.message));};
-async function loadPlan(){const token=++loadToken;const selected=$('admin-date').value;const data=await api('admin/plans?date='+selected);if(token!==loadToken)return;currentPlan=data.plan;status(data.plan?`${dateLabel(selected)} · ${data.plan.employees.length} çalışan · ${data.filename}`:`${dateLabel(selected)} için plan yüklenmemiş. Haftalık Plan bölümünden ekleyebilirsin.`);renderLive();renderChart();if(!$('panel-day-plan').hidden)renderDayPlan();}
+async function loadPlan(){const token=++loadToken;const selected=$('admin-date').value;const data=await api('admin/plans?date='+selected);if(token!==loadToken)return;currentPlan=data.plan;planUpdatedAt=data.updatedAt??null;if(preview&&(preview.date!==selected||preview.updatedAt!==planUpdatedAt))closePreview();status(data.plan?`${dateLabel(selected)} · ${data.plan.employees.length} çalışan · ${data.filename}`:`${dateLabel(selected)} için plan yüklenmemiş. Haftalık Plan bölümünden ekleyebilirsin.`);renderLive();renderChart();if(!$('panel-day-plan').hidden)renderDayPlan();}
 function renderDayPlan() {
   const rows = $('day-plan-rows');
   const query = $('day-plan-search').value.trim().toLocaleLowerCase('tr');
@@ -72,14 +73,68 @@ function renderDayPlan() {
       }
       row.append(cell);
     });
+    const actions = node('td', null, 'absence-actions');
+    if ($('admin-date').value >= today()) for (const reason of ['İzinli', 'Raporlu']) {
+      const button = node('button', reason);
+      button.type = 'button';
+      button.onclick = () => setAbsence(employee.name, reason, button);
+      actions.append(button);
+    }
+    row.append(actions);
     fragment.append(row);
   }
   rows.replaceChildren(fragment);
+  renderAbsent();
   $('day-plan-count').textContent = !currentPlan ? 'Seçili tarih için mola planı yok.'
     : !filtered.length ? 'Aramayla eşleşen çalışan yok.'
     : filtered.length + ' / ' + employees.length + ' çalışan';
 }
 $('day-plan-search').addEventListener('input', renderDayPlan);
+
+// İzinli / raporlu işaretleme
+async function setAbsence(name, reason, button) {
+  const date = $('admin-date').value;
+  if (!confirm(reason ? `${name}, ${dateLabel(date)} günü ${reason.toLocaleLowerCase('tr')} olarak plandan çıkarılsın mı?` : `${name} plana aynı saatleriyle geri alınsın mı?`)) return;
+  button.disabled = true;
+  try { await post('admin/absence', { date, name, absent: Boolean(reason), reason }); await loadPlan(); }
+  catch (e) { status(e.message); alert(e.message); button.disabled = false; }
+}
+function renderAbsent() {
+  const root = $('absent-list'), list = currentPlan?.absent ?? [];
+  root.hidden = !list.length; root.replaceChildren();
+  $('replan').hidden = !currentPlan || $('admin-date').value < today();
+  if (!list.length) return;
+  root.append(node('strong', `İzinli / raporlu (${list.length})`));
+  for (const item of list) {
+    const chip = node('span', `${item.employee.name} · ${item.reason}`, 'absent-chip');
+    if ($('admin-date').value >= today()) { const undo = node('button', 'Geri al'); undo.type = 'button'; undo.onclick = () => setAbsence(item.employee.name, null, undo); chip.append(undo); }
+    root.append(chip);
+  }
+}
+
+// Planı yeniden dengele: önce önizleme, onaylanırsa kaydet
+function closePreview() { preview = null; $('replan-preview').hidden = true; $('replan-preview').replaceChildren(); }
+$('replan').onclick = () => {
+  if (!currentPlan) return;
+  const date = $('admin-date').value, [h, m] = clock().split(':').map(Number);
+  const out = rebalance(currentPlan.employees, currentPlan.settings, date === today() ? h * 60 + m + 30 : -Infinity);
+  const root = $('replan-preview');
+  closePreview(); root.hidden = false;
+  if (!out.changes.length) { const ok = node('button', 'Kapat', 'admin-ghost'); ok.onclick = closePreview; root.append(node('p', 'Plan zaten dengeli, saat değiştirmeye gerek yok.'), ok); return; }
+  preview = { date, updatedAt: planUpdatedAt };
+  root.append(node('strong', `Önizleme: ${out.changes.length} kişinin saati değişecek`),
+    node('p', `Aynı anda molada en fazla ${out.before} → ${out.after} kişi.${date === today() ? ' Geçmiş, süren ve 30 dakika içinde başlayacak molalar değişmez.' : ''}`));
+  const ul = node('ul');
+  for (const c of out.changes) { const li = node('li'); li.append(node('b', c.name), node('span', c.items.map((x) => `${x.label} ${fmt(x.from)} → ${fmt(x.to)}`).join(' · '))); ul.append(li); }
+  const save = node('button', 'Onayla ve kaydet', 'button'), cancel = node('button', 'Vazgeç', 'admin-ghost');
+  cancel.onclick = closePreview;
+  save.onclick = async () => {
+    save.disabled = true;
+    try { await post('admin/replan', { date, updatedAt: preview.updatedAt, employees: out.employees.map(({ name, lunch, breaks }) => ({ name, lunch, breaks })) }); closePreview(); await loadPlan(); status('Yeni plan kaydedildi.'); }
+    catch (e) { alert(e.message); save.disabled = false; }
+  };
+  const bar = node('div', null, 'replan-bar'); bar.append(save, cancel); root.append(ul, bar);
+};
 
 function groups(){const n=clock().split(':');const minute=+n[0]*60 + +n[1] + +n[2]/60;const all=(currentPlan?.employees||[]).map(e=>({e,state:planState(e,currentPlan.settings,minute)}));return{all,now:all.filter(x=>x.state.active),soon:all.filter(x=>x.state.next&&x.state.next.start-x.state.now<=15),back:all.map(x=>({...x,ended:x.state.schedule.filter(s=>x.state.now>=s.start+s.duration&&x.state.now-(s.start+s.duration)<=15).at(-1)})).filter(x=>x.ended)};}
 function fillList(id,list,type){const root=$(id);root.replaceChildren();const query=$('live-search').value.toLocaleLowerCase('tr');const filtered=list.filter(x=>x.e.name.toLocaleLowerCase('tr').includes(query));if(!filtered.length){root.append(node('p','Bu aralıkta çalışan yok.','admin-empty'));return;}for(const x of filtered){const s=type==='now'?x.state.active:type==='soon'?x.state.next:x.ended;const remaining=type==='now'?Math.ceil(s.start+s.duration-x.state.now):Math.ceil(s.start-x.state.now);const text=type==='now'?`${s.label} · ${fmt((s.time+s.duration)%1440)} dönüş · ${remaining} dk kaldı`:type==='soon'?`${s.label} · ${fmt(s.time)} · ${remaining} dk sonra`:`${s.label} · ${fmt((s.time+s.duration)%1440)} dönüş`;const card=node('div',null,'live-person');card.append(node('strong',x.e.name),node('small',text));root.append(card);}}

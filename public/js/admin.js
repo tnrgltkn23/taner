@@ -564,7 +564,8 @@ const AUDIT_NAMES = {
   admin_login: 'Yönetici girişi', create_user: 'Kullanıcı ekleme', delete_user: 'Kullanıcı silme', set_user_password: 'Kullanıcı şifresi',
   set_targets: 'Hedef kartı', set_maintenance: 'Bakım modu', change_own_password: 'Yönetici şifresi', set_count: 'Adet düzeltme',
   delete_entry: 'Kayıt silme', set_team: 'Takım değişikliği', create_team_leader: 'Takım lideri ekleme', delete_team_leader: 'Takım lideri silme',
-  create_contest: 'Yarışma oluşturma', cancel_contest: 'Yarışma iptali', upload_official: 'Resmi rapor yükleme',
+  create_contest: 'Yarışma oluşturma', cancel_contest: 'Yarışma iptali', upload_official: 'Resmi rapor yükleme', portal_plans: 'Mola planı yükleme', portal_plan_delete: 'Mola planı silme',
+  mola_absence: 'Mola planı: izin/rapor', mola_replan: 'Mola planı: yeniden dengeleme',
 };
 const auditDetail = (a) => {
   const d = a.details || {};
@@ -575,6 +576,8 @@ const auditDetail = (a) => {
   if (a.action === 'set_team') return `${d.username} → ${d.team || 'takımsız'}`;
   if (a.action === 'create_team_leader' || a.action === 'delete_team_leader') return d.name || '';
   if (a.action === 'create_contest' || a.action === 'cancel_contest') return d.message || '';
+  if (a.action === 'mola_absence') return `${fmtShort(d.date)} · ${d.name} · ${d.reason}`;
+  if (a.action === 'mola_replan') return fmtShort(d.date);
   if (a.action === 'upload_official') return `${d.filename || ''} · ${d.day_from ? fmtShort(d.day_from) : ''}–${d.day_to ? fmtShort(d.day_to) : ''} · ${d.matched ?? 0} uzman`;
   return d.username || '';
 };

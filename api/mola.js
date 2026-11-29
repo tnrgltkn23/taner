@@ -67,7 +67,8 @@ async function myPlan(req) {
   const y = own(prev);
   const overnight = y && y.start != null && y.end != null && y.end <= y.start && h * 60 + m < y.end;
   const plan = overnight ? y : own(d);
-  return { today: d, plan, reason: plan ? null : rows.some((x) => x.date === d) ? 'missing' : 'noplan' };
+  const absent = (rows.find((x) => x.date === d)?.data.absent || []).find((x) => planKey(x.employee.name) === planKey(name));
+  return { today: d, plan, reason: plan ? null : absent ? 'absent' : rows.some((x) => x.date === d) ? 'missing' : 'noplan' };
 }
 
 async function route(req, r, method, b, q) {
@@ -112,6 +113,43 @@ async function route(req, r, method, b, q) {
       check(await db().from('portal_settings').upsert({ key: 'maintenance', value, updated_at: new Date().toISOString() }));
       return [200, value];
     }
+  }
+  // İzinli / raporlu işaretleme: kişi o günün planından çıkar (absent listesinde saatleriyle saklanır) ya da geri döner
+  if (r === 'admin/absence' && method === 'POST') {
+    if (!dateOK(b.date) || b.date < today()) return [400, { error: 'Geçmiş günün planı değiştirilemez.' }];
+    const row = check(await db().from('mola_plans').select('data, updated_at').eq('date', b.date).maybeSingle());
+    if (!row) return [404, { error: 'Bu gün için plan yok.' }];
+    const data = { ...row.data, employees: [...row.data.employees], absent: [...(row.data.absent || [])] };
+    if (b.absent) {
+      if (!['İzinli', 'Raporlu'].includes(b.reason)) return [400, { error: 'Geçersiz neden.' }];
+      const i = data.employees.findIndex((e) => e.name === b.name);
+      if (i < 0) return [409, { error: 'Çalışan planda bulunamadı. Sayfayı yenileyin.' }];
+      data.absent.push({ reason: b.reason, employee: data.employees.splice(i, 1)[0] });
+    } else {
+      const i = data.absent.findIndex((x) => x.employee.name === b.name);
+      if (i < 0) return [409, { error: 'Çalışan izinli listesinde bulunamadı. Sayfayı yenileyin.' }];
+      data.employees.push(data.absent.splice(i, 1)[0].employee);
+      data.employees.sort((x, y) => x.name.localeCompare(y.name, 'tr'));
+    }
+    const done = check(await db().from('mola_plans').update({ data, updated_at: new Date().toISOString() }).eq('date', b.date).eq('updated_at', row.updated_at).select('date'));
+    if (!done.length) return [409, { error: 'Plan bu sırada değişti. Tekrar deneyin.' }];
+    await audit(me.id, 'mola_absence', { date: b.date, name: b.name, reason: b.absent ? b.reason : 'Geri alındı' });
+    return [200, { ok: true }];
+  }
+  // Yeniden dengelenmiş saatleri kaydet: çalışanlar ve vardiyalar değişmez, yalnızca mola/yemek saatleri
+  if (r === 'admin/replan' && method === 'POST') {
+    if (!dateOK(b.date) || b.date < today()) return [400, { error: 'Geçmiş günün planı değiştirilemez.' }];
+    const row = check(await db().from('mola_plans').select('data, updated_at').eq('date', b.date).maybeSingle());
+    if (!row || row.updated_at !== b.updatedAt) return [409, { error: 'Plan bu sırada değişti. Önizlemeyi yeniden alın.' }];
+    const next = new Map((Array.isArray(b.employees) ? b.employees : []).map((e) => [e?.name, e]));
+    if (next.size !== row.data.employees.length || row.data.employees.some((e) => !next.has(e.name))) return [400, { error: 'Çalışan listesi planla uyuşmuyor.' }];
+    const count = (e) => e.breaks.filter((m) => m !== null).length + (e.lunch !== null ? 1 : 0);
+    const clean = checkedPlan({ settings: row.data.settings, employees: row.data.employees.map((e) => ({ ...e, lunch: next.get(e.name).lunch, breaks: next.get(e.name).breaks })) });
+    if (clean.employees.some((e, i) => count(e) !== count(row.data.employees[i]))) return [400, { error: 'Mola sayısı değişemez.' }];
+    const done = check(await db().from('mola_plans').update({ data: { ...row.data, employees: clean.employees }, updated_at: new Date().toISOString() }).eq('date', b.date).eq('updated_at', row.updated_at).select('date'));
+    if (!done.length) return [409, { error: 'Plan bu sırada değişti. Önizlemeyi yeniden alın.' }];
+    await audit(me.id, 'mola_replan', { date: b.date });
+    return [200, { ok: true }];
   }
   if (r === 'admin/plans') {
     if (method === 'GET') {

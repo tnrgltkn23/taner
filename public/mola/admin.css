@@ -32,3 +32,14 @@
 .live-stats strong{display:block;font-size:34px;line-height:1.2;color:#2e2258}
 .live-stats small{color:#6b6480}
 @media(max-width:650px){.live-stats{grid-template-columns:1fr;gap:10px}}
+
+/* Günün Planı: izinli/raporlu ve yeniden dengeleme */
+.absence-actions{white-space:nowrap}
+.absence-actions button,.absent-chip button{border:1px solid #d9cbf5;background:#fff;color:#6f2ee0;border-radius:999px;padding:4px 10px;margin:2px;font:inherit;font-size:12px;cursor:pointer}
+.absent-list{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.absent-list[hidden],.replan-preview[hidden]{display:none}
+.absent-chip{background:#fff4d6;color:#8a5a00;border-radius:999px;padding:4px 6px 4px 12px;font-size:13px}
+.replan-preview{border:1px solid #b98cff;background:#f8f4ff;border-radius:18px;padding:16px 20px;margin:14px 0}
+.replan-preview ul{list-style:none;margin:10px 0;padding:0;max-height:320px;overflow:auto}
+.replan-preview li{display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 0;border-top:1px solid #e7e1f3;font-size:14px}
+.replan-bar{display:flex;gap:10px}
