@@ -24,3 +24,11 @@
 .embed .portal-hero, .embed #home-navigation, .embed .site-header, .embed .admin-nav, .embed footer, .embed .admin-login { display: none !important; }
 .embed body { background: transparent; }
 .embed #workspace { margin-top: 0 !important; padding-top: 0 !important; }
+
+/* Canlı Pano: planlanan staff ve AUX oranı */
+.live-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0}
+.live-stats>div{border:1px solid #e7e1f3;border-radius:22px;padding:16px 22px;background:#f3eefe}
+.live-stats p{margin:0;font-size:12px;font-weight:700;color:#6f2ee0}
+.live-stats strong{display:block;font-size:34px;line-height:1.2;color:#2e2258}
+.live-stats small{color:#6b6480}
+@media(max-width:650px){.live-stats{grid-template-columns:1fr;gap:10px}}
