@@ -2,6 +2,7 @@ import {
   requireSession, logout, unwrap, api, ITEMS, itemLabel, emptyTotals, rates, pct, rateHtml, istanbulToday, fmtShort,
   fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs,
 } from './common.js';
+import { gsmInvalid, gsmSimilar } from './gsm.js';
 import { toTarget, IDLE_LIMIT } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
@@ -268,12 +269,15 @@ async function renderDaily() {
   // Tek kullanıcı: her kayıt bir satır, altta genel toplam ve oranlar
   const rows = unwrap(await client.from('entries').select('id, item, gsm, delta, source, created_at')
     .eq('user_id', uid).eq('day', day).is('deleted_at', null).order('created_at'));
+  // Rastgele girilmiş olabilecek numaralar yalnızca yöneticide işaretlenir
+  const gsms = [...new Set(rows.map((r) => r.gsm).filter(Boolean))];
+  const gsmFlag = (g) => !g ? '' : gsmInvalid(g) ? ' <span class="gsm-flag bad">Geçersiz</span>' : gsms.some((x) => gsmSimilar(x, g)) ? ' <span class="gsm-flag">Benzer numara</span>' : '';
   const t = emptyTotals();
   let body = '';
   for (const r of rows) {
     t[r.item] += r.delta;
     const adj = r.source === 'admin';
-    body += `<tr class="${adj ? 'adjust' : ''}"><td class="left num">${fmtTime(r.created_at)}</td><td class="left num">${adj ? 'Yönetici düzeltmesi' : esc(r.gsm || '(silindi)')}</td>
+    body += `<tr class="${adj ? 'adjust' : ''}"><td class="left num">${fmtTime(r.created_at)}</td><td class="left num">${adj ? 'Yönetici düzeltmesi' : esc(r.gsm || '(silindi)')}${gsmFlag(r.gsm)}</td>
       ${ITEMS.map((i) => `<td class="num">${i.code === r.item ? (r.delta > 0 && adj ? '+' : '') + r.delta : ''}</td>`).join('')}<td></td><td></td><td></td><td></td>
       <td><button class="btn sm danger" data-del="${r.id}">Sil</button></td></tr>`;
   }

@@ -2,6 +2,7 @@ import {
   requireSession, logout, unwrap, ITEMS, itemLabel, emptyTotals, rates, pct, rateClass, istanbulToday, fmtShort,
   fmtLong, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig,
 } from './common.js';
+import { gsmInvalid } from './gsm.js';
 import { toTarget, idleMinutes, IDLE_LIMIT, REPEAT } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
@@ -78,14 +79,20 @@ async function addEntry(item, force = false) {
     toast('Adet eklemek için 10 haneli GSM numarası girmelisiniz', 'error');
     return;
   }
+  if (gsmInvalid(gsm)) {
+    gsmInput.classList.add('invalid');
+    gsmInput.focus();
+    toast('Bu numara geçerli bir GSM numarası değil. Müşterinin numarasını kontrol edin.', 'error');
+    return;
+  }
   busy.add(item); renderDaily();
   try {
     const res = unwrap(await client.rpc('add_entry', { p_item: item, p_gsm: gsm, p_force: force }));
     if (res.status === 'duplicate') {
       busy.delete(item); renderDaily();
       const yes = await modal({
-        title: 'Aynı GSM numarası',
-        message: `${gsm} numarası üzerinden bugün kayıt eklediniz. Tekrar eklemek istediğinize emin misiniz?`,
+        title: res.similar ? 'Benzer GSM numarası' : 'Aynı GSM numarası',
+        message: res.similar ? `${gsm}, bugün girdiğiniz başka bir numaraya çok benziyor. Yöneticiniz bu kaydı işaretli görecek. Numara doğru mu?` : `${gsm} numarası üzerinden bugün kayıt eklediniz. Tekrar eklemek istediğinize emin misiniz?`,
         ok: 'Evet', cancel: 'Hayır',
       });
       if (yes) return await addEntry(item, true);
