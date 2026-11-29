@@ -31,6 +31,7 @@
     <nav class="pill-tabs" id="nav">
       <button data-tab="daily" class="active">Günlük Skor</button>
       <button data-tab="history">Geçmiş Skorlarım</button>
+      <button data-tab="mola">Molam</button>
     </nav>
   </div>
 
@@ -64,6 +65,13 @@
     </section>
 
     <!-- Geçmiş skorlarım -->
+    <section data-panel="mola" class="hidden">
+      <div class="card">
+        <div class="card-head"><h2>Mola saatlerim</h2><span class="muted small" id="m-sub"></span></div>
+        <div id="m-body"></div>
+      </div>
+    </section>
+
     <section data-panel="history" class="hidden">
       <div class="card">
         <div class="card-head">

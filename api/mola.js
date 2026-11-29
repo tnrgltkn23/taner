@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import {
   HttpError, adminClient, check, clientIp, UUID_RE, hashPassword, verifyPassword, DUMMY_HASH,
-  tooMany, recordAttempt, audit, sleep, sessionKey, requireAdmin,
+  tooMany, recordAttempt, audit, sleep, sessionKey, requireAdmin, getCaller,
 } from './_lib/core.js';
 
 const SESSION_S = 8 * 3600;
@@ -48,7 +48,30 @@ function checkedPlan(input) {
   return { employees, settings, demo: false };
 }
 
+// Uzmanın kendi mola planı: yalnızca kendi satırı döner, başka çalışanın bilgisi gönderilmez
+const planKey = (n) => String(n || '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/ı/g, 'i').toLocaleLowerCase('en').replace(/\s+/g, ' ').trim();
+async function myPlan(req) {
+  const u = await getCaller(req);
+  if (u.role !== 'expert') throw new HttpError(403, 'Bu ekran uzmanlar içindir');
+  const { full_name: name } = check(await db().from('users').select('full_name').eq('id', u.id).single());
+  const d = today();
+  if (!name) return { today: d, plan: null, reason: 'name' };
+  const prev = new Date(Date.parse(d + 'T12:00:00Z') - 86400_000).toISOString().slice(0, 10);
+  const rows = check(await db().from('mola_plans').select('date, data').in('date', [d, prev]));
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number);
+  const own = (date) => {
+    const row = rows.find((x) => x.date === date);
+    const hit = (row?.data.employees || []).filter((e) => planKey(e.name) === planKey(name));
+    return hit.length === 1 ? { date, settings: row.data.settings, start: hit[0].start, end: hit[0].end, lunch: hit[0].lunch, breaks: hit[0].breaks } : null;
+  };
+  const y = own(prev);
+  const overnight = y && y.start != null && y.end != null && y.end <= y.start && h * 60 + m < y.end;
+  const plan = overnight ? y : own(d);
+  return { today: d, plan, reason: plan ? null : rows.some((x) => x.date === d) ? 'missing' : 'noplan' };
+}
+
 async function route(req, r, method, b, q) {
+  if (r === 'my-plan' && method === 'GET') return [200, await myPlan(req)];
   if (r === 'admin/session' && method === 'GET') return [200, { authenticated: Boolean(await currentAdmin(req)) }];
   if (r === 'admin/logout' && method === 'POST') return [200, { ok: true }, cookie('')];
   if (r === 'admin/login' && method === 'POST') {

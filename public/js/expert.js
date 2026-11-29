@@ -167,6 +167,38 @@ async function loadHistory() {
       <span class="small muted"> · Kırmızı: resmide olup girmediğiniz kayıtlar. Ödül ve değerlendirmeler resmi rapora göre yapılır.</span></td></tr></tfoot>`;
 }
 
+// ---------------------------------------------------------------- Molam (yalnızca kendi mola sırası)
+const hhmm = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+async function loadMola() {
+  const { data } = await client.auth.getSession();
+  const res = await fetch('/api/mola/my-plan', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || 'Mola planı alınamadı');
+  const p = out.plan;
+  if (!p) {
+    $('m-sub').textContent = '';
+    $('m-body').innerHTML = `<p class="empty">${{ name: 'Ad soyadınız tanımlı olmadığı için planınız eşleştirilemedi. Yöneticinize bildirin.', missing: 'Bugünkü planda adınız bulunamadı. Yöneticinize bildirin.' }[out.reason] || 'Bugün için mola planı henüz yüklenmedi.'}</p>`;
+    return;
+  }
+  // Gece vardiyasında gün dönümünden sonraki saatler ertesi güne sayılır
+  const start = p.start ?? 0;
+  const shift = (m) => (p.start != null && p.end != null && p.end <= p.start && m < start ? m + 1440 : m);
+  const [h, mi] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number);
+  const now = h * 60 + mi + (p.date < out.today ? 1440 : 0);
+  const slots = [
+    ...p.breaks.map((m, i) => ({ label: `${i + 1}. Mola`, m, len: p.settings.breakMin })),
+    { label: 'Yemek', m: p.lunch, len: p.settings.lunchMin },
+  ].filter((s) => s.m !== null).map((s) => ({ ...s, at: shift(s.m) })).sort((a, b) => a.at - b.at);
+  const next = slots.find((s) => s.at > now);
+  const state = (s) => (now >= s.at + s.len ? ['gray', 'Bitti'] : now >= s.at ? ['green', `Şu an · ${s.at + s.len - now} dk kaldı`] : s === next ? ['amber', `Sırada · ${s.at - now} dk sonra`] : ['', '']);
+  $('m-sub').textContent = `${fmtLong(p.date)}${p.start != null && p.end != null ? ` · Vardiya ${hhmm(p.start)}–${hhmm(p.end)}` : ''}`;
+  $('m-body').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Sıra</th><th class="left">Mola</th><th>Saat</th><th>Durum</th></tr></thead><tbody>${slots.map((s, i) => {
+    const [c, t] = state(s);
+    return `<tr><td class="num">${i + 1}</td><td class="left"><b>${s.label}</b></td><td class="num">${hhmm(s.at)}–${hhmm(s.at + s.len)}</td><td>${t ? `<span class="pill ${c}">${t}</span>` : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="empty">Planınızda mola saati yok.</td></tr>'}</tbody></table></div>`;
+}
+setInterval(() => { if (tab === 'mola' && !document.hidden) loadMola().catch(() => {}); }, 60_000);
+
 // ---------------------------------------------------------------- Mini yarışma duyurusu
 // Başlangıç saatinde açık ekranlara 10 saniyelik duyuru çıkar; yarışma sürerken giriş yapan
 // uzmana da bir kez gösterilir (tarayıcı başına, localStorage ile).
@@ -222,7 +254,7 @@ setupTabs($('nav'), (t) => { tab = t; refresh(); });
 const refresh = debounce(async () => {
   try {
     await loadSettings();
-    if (tab === 'daily') await loadDaily(); else await loadHistory();
+    if (tab === 'daily') await loadDaily(); else if (tab === 'mola') await loadMola(); else await loadHistory();
   } catch (e) { toast(e.message, 'error'); }
 }, 200);
 
