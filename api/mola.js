@@ -18,7 +18,7 @@ const token = (id, ver) => { const body = `${id}.${ver}.${Date.now() + SESSION_S
 async function currentAdmin(req) {
   // Yönetici ekranına gömülü kullanım: yönetici ekranının Supabase oturumu (Bearer)
   if (String(req.headers.authorization || '').startsWith('Bearer ')) {
-    try { const u = await requireAdmin(req); return check(await db().from('users').select('id, role, active, session_version, password_hash').eq('id', u.id).maybeSingle()); } catch { return null; }
+    try { return await requireAdmin(req); } catch (e) { if (e.status >= 500) throw e; return null; }
   }
   const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
   const parts = (m ? m[1] : '').split('.');
@@ -95,7 +95,8 @@ async function route(req, r, method, b, q) {
   if (!me) return [401, { error: 'Yönetici oturumu gerekli.' }];
   if (r === 'admin/authorize' && method === 'POST') return [200, { ok: true }];
   if (r === 'admin/password' && method === 'POST') {
-    if (!verifyPassword(String(b.current || ''), me.password_hash)) return [400, { error: 'Mevcut şifre hatalı.' }];
+    const { password_hash: hash } = check(await db().from('users').select('password_hash').eq('id', me.id).single());
+    if (!verifyPassword(String(b.current || ''), hash)) return [400, { error: 'Mevcut şifre hatalı.' }];
     if (typeof b.password !== 'string' || b.password.length < 6 || b.password.length > 100) return [400, { error: 'Yeni şifre 6–100 karakter olmalı.' }];
     const ver = crypto.randomUUID();
     check(await db().from('users').update({ password_hash: hashPassword(b.password), session_version: ver, updated_at: new Date().toISOString() }).eq('id', me.id));

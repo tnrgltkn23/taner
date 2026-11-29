@@ -28,10 +28,14 @@ export const rateHtml = (r, target) => `<span class="rate ${rateClass(r, target)
 
 export async function getConfig() {
   if (!_cfg) {
+    try { _cfg = JSON.parse(sessionStorage.getItem('uht-cfg') || 'null'); } catch { _cfg = null; }
+  }
+  if (!_cfg) {
     const res = await fetch('/api/config', { cache: 'no-store' });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Yapılandırma alınamadı');
     _cfg = data;
+    try { sessionStorage.setItem('uht-cfg', JSON.stringify(data)); } catch { /* yok say */ }
   }
   return _cfg;
 }
@@ -141,7 +145,7 @@ export async function requireSession(role) {
   const { data } = await client.auth.getSession();
   if (!data.session) { location.replace('/'); return null; }
   const { data: user, error } = await client.from('users')
-    .select('id, username, role, active').eq('id', await myId(client)).maybeSingle();
+    .select('id, username, role, active').eq('id', data.session.user?.app_metadata?.app_user_id || await myId(client)).maybeSingle();
   if (error || !user) {
     await client.auth.signOut({ scope: 'local' });
     location.replace('/?e=oturum');

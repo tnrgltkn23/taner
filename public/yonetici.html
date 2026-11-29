@@ -6,6 +6,7 @@
   <title>Yönetici — Uzman Hedef Takip</title>
   <link rel="icon" type="image/png" href="/img/favicon-64.png"><link rel="apple-touch-icon" href="/img/apple-touch-180.png">
   
+  <link rel="modulepreload" href="/js/common.js"><link rel="preload" href="/vendor/supabase.js" as="script">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="kpi-like">
@@ -34,7 +35,6 @@
       <button data-tab="history">Geçmiş Skorlar</button>
       <button data-tab="report">Resmi Rapor</button>
       <button data-tab="mola-live">Canlı Pano</button>
-      <button data-tab="mola-stats">İstatistik</button>
       <button data-tab="mola-day-plan">Günün Planı</button>
       <button data-tab="mola-week">Haftalık Plan</button>
       <button data-tab="panel">Yönetici Paneli</button>
@@ -132,7 +132,6 @@
     </section>
 
     <section data-panel="mola-live" class="hidden"><iframe class="mola-frame" title="Canlı Pano" data-src="/mola/?embed=1&amp;view=live"></iframe></section>
-    <section data-panel="mola-stats" class="hidden"><iframe class="mola-frame" title="İstatistik" data-src="/mola/?embed=1&amp;view=stats"></iframe></section>
     <section data-panel="mola-day-plan" class="hidden"><iframe class="mola-frame" title="Günün Planı" data-src="/mola/?embed=1&amp;view=day-plan"></iframe></section>
     <section data-panel="mola-week" class="hidden"><iframe class="mola-frame" title="Haftalık Plan" data-src="/mola/?embed=1&amp;view=week"></iframe></section>
 

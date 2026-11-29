@@ -770,7 +770,7 @@ const showMola = (v) => async () => {
   const f = document.querySelector(`section[data-panel="mola-${v}"] iframe`);
   if (f && !f.src) f.src = f.dataset.src;
 };
-const renderers = { 'mola-live': showMola('live'), 'mola-stats': showMola('stats'), 'mola-day-plan': showMola('day-plan'), 'mola-week': showMola('week'), home: renderHome, daily: renderDaily, history: renderHistory, report: renderReport, panel: renderPanel, logins: renderLogins };
+const renderers = { 'mola-live': showMola('live'), 'mola-day-plan': showMola('day-plan'), 'mola-week': showMola('week'), home: renderHome, daily: renderDaily, history: renderHistory, report: renderReport, panel: renderPanel, logins: renderLogins };
 setupTabs($('nav'), (t) => { tab = t; refresh(); });
 
 let running = false; let again = false;
@@ -786,6 +786,7 @@ async function refreshNow() {
 }
 const refresh = debounce(refreshNow, 250);
 
+const firstLoadDone = refreshNow();
 await client.realtime.setAuth(session.access_token);
 client.channel('yonetici')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, refresh)
@@ -797,4 +798,4 @@ let lastDay = istanbulToday();
 setInterval(() => { if (istanbulToday() !== lastDay) { lastDay = istanbulToday(); refresh(); } }, 30_000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
-await refreshNow();
+await firstLoadDone;

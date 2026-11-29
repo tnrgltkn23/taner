@@ -258,6 +258,8 @@ const refresh = debounce(async () => {
   } catch (e) { toast(e.message, 'error'); }
 }, 200);
 
+const firstLoad = Promise.all([loadSettings(), loadDaily()]);
+firstLoad.catch(() => {});
 await client.realtime.setAuth(session.access_token);
 client.channel(`uzman-${user.id}`)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'entries', filter: `user_id=eq.${user.id}` }, refresh)
@@ -268,5 +270,5 @@ client.channel(`uzman-${user.id}`)
 setInterval(() => { if (istanbulToday() !== day) { $('h-day').max = istanbulToday(); refresh(); } }, 30_000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); loadContests().catch(() => {}); } });
 
-await Promise.all([loadSettings(), loadDaily()]);
+await firstLoad;
 loadContests().catch(() => {});

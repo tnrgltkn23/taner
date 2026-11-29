@@ -2,11 +2,12 @@
 // yönetici ekranının oturumu (Supabase) kullanılır.
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 const EMBED_VIEW = new URLSearchParams(location.search).get('view') || 'live';
-let EMBED_TOKEN = null;
-if (EMBED) {
-  document.documentElement.classList.add('embed');
-  try { EMBED_TOKEN = JSON.parse(localStorage.getItem('uht2-auth') || 'null')?.access_token || null; } catch { EMBED_TOKEN = null; }
-}
+if (EMBED) document.documentElement.classList.add('embed');
+// Yönetici oturumu yenilendikçe anahtar değişir: her istekte güncel hâli okunur
+const embedToken = () => {
+  if (!EMBED) return null;
+  try { return JSON.parse(localStorage.getItem('uht2-auth') || 'null')?.access_token || null; } catch { return null; }
+};
 import {parseWorkbook} from '../parse.js';
 import {planState,scheduleFor} from '../plan-time.js';
 import {rebalance} from './rebalance.js';
@@ -24,7 +25,7 @@ async function api(path, options = {}) {
   try {
     const res = await fetch('/api/mola/' + path, {
       ...options, signal,
-      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(EMBED_TOKEN ? { Authorization: 'Bearer ' + EMBED_TOKEN } : {}), ...options.headers },
+      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(embedToken() ? { Authorization: 'Bearer ' + embedToken() } : {}), ...options.headers },
     });
     const data = await res.json();
     if (!res.ok) {
@@ -162,5 +163,5 @@ async function loadMaintenance(){showMaintenance(await api('admin/maintenance'))
 $('maintenance-form').onsubmit=async e=>{e.preventDefault();try{const data=await post('admin/maintenance',{enabled:$('maintenance-enabled').checked,message:$('maintenance-message').value});showMaintenance(data);$('maintenance-result').textContent='Bakım ayarı kaydedildi.';localStorage.setItem('uzman-plan-update',Date.now());}catch(err){$('maintenance-result').textContent=err.message;}};
 function tick(){const value=clock();$('live-clock').textContent=value;if(authenticated&&value.slice(0,5)!==lastMinute){lastMinute=value.slice(0,5);renderLive();if(!$('panel-day-plan').hidden)renderDayPlan();}if(today()!==lastDate){if($('admin-date').value===lastDate){$('admin-date').value=today();weekStart=monday(today());loadPlan().catch(e=>status(e.message));loadWeek().catch(e=>status(e.message));}lastDate=today();}}
 setInterval(tick,1000);setInterval(()=>{if(authenticated)loadPlan().catch(e=>status(e.message));},30000);tick();
-try{const data=await api('admin/session');if(data.authenticated)await start();else showLogin();}catch(err){showLogin();$('login-message').textContent=err.message;}
+if(embedToken())await start();else try{const data=await api('admin/session');if(data.authenticated)await start();else showLogin();}catch(err){showLogin();$('login-message').textContent=err.message;}
 
