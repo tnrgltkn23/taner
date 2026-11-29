@@ -11,9 +11,9 @@ function items(e, s) {
 }
 const cells = (x) => { const out = []; for (let m = Math.floor(x.at / STEP) * STEP; m < x.at + x.len; m += STEP) out.push(m); return out; };
 
-export function peakOf(employees, settings) {
+export function peakOf(employees, settings, from = -Infinity) {
   const occ = new Map();
-  for (const e of employees) for (const x of items(e, settings)) for (const c of cells(x)) occ.set(c, (occ.get(c) || 0) + 1);
+  for (const e of employees) for (const x of items(e, settings)) for (const c of cells(x)) if (c >= from) occ.set(c, (occ.get(c) || 0) + 1);
   return Math.max(0, ...occ.values());
 }
 
@@ -67,5 +67,5 @@ export function rebalance(employees, settings, lockBefore = -Infinity, rounds = 
     if (diff.length) changes.push({ name: e.name, items: diff.map((x) => ({ label: x.i === 'lunch' ? 'Yemek' : `${x.i + 1}. Mola`, from: x.from % 1440, to: x.at % 1440 })) });
     return { ...e, breaks, lunch };
   });
-  return { employees: result, changes, before: peakOf(employees, settings), after: peakOf(result, settings) };
+  return { employees: result, changes, before: peakOf(employees, settings, lockBefore), after: peakOf(result, settings, lockBefore) };
 }
