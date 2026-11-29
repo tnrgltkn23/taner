@@ -121,6 +121,17 @@
   ],
   "redirects": [
     {
+      "source": "/mola/:path(index|index.html)?",
+      "missing": [
+        {
+          "type": "query",
+          "key": "embed"
+        }
+      ],
+      "destination": "/yonetici",
+      "permanent": false
+    },
+    {
       "source": "/admin",
       "destination": "/yonetici",
       "permanent": false

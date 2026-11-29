@@ -340,3 +340,14 @@ body.kpi-like .section-title, body.kpi-like .group h2 { border-left-color: #8b3d
 .idle-box li { display: flex; align-items: baseline; gap: 8px; padding: 7px 16px; border-top: 1px solid #f0ebfa; font-size: 14px; }
 .idle-box li span { flex: 1; font-size: 12px; color: var(--muted); }
 .idle-box li em { font-style: normal; font-weight: 700; color: var(--red); white-space: nowrap; }
+
+/* Giriş kartı: sitenin mor teması */
+body.login-page { --navy: #2e2258; --navy-2: #241a47; --green: #8b3dff; --green-dark: #6f2ee0; --border: #e7e1f3; --radius: 18px; }
+.login-page .login-card { padding: 24px 24px 26px; border-top: 4px solid #8b3dff; box-shadow: 0 24px 70px rgba(30, 10, 70, .45); }
+.login-page .login-card .seg { background: #f3eefe; border-radius: 999px; }
+.login-page .login-card .seg button { border-radius: 999px; padding: 10px; color: #4b3a78; }
+.login-page .login-card .seg button.active { background: #8b3dff; color: #fff; }
+.login-page .label-navy { background: transparent; color: #2e2258; padding: 0; font-size: 14px; }
+.login-page label.field input { border: 1.5px solid #d9cbf5; border-radius: 12px; padding: 12px 14px; background: #fbf9ff; }
+.login-page label.field input:focus { border-color: #8b3dff; outline: 3px solid rgba(139, 61, 255, .22); outline-offset: 0; }
+.login-page .btn.green { border-radius: 999px; padding: 12px; font-size: 16px; margin-top: 4px; }
