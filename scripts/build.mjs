@@ -1,6 +1,6 @@
 // Vercel derlemesi: supabase-js tarayıcı paketini public/vendor altına kopyalar.
 // Böylece istemci kodu üçüncü taraf CDN'e bağımlı olmaz.
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,3 +36,13 @@ if (!existsSync(excelSrc)) {
 }
 copyFileSync(excelSrc, join(outDir, 'exceljs.min.js'));
 console.log('ExcelJS kopyalandı ->', join(outDir, 'exceljs.min.js'));
+
+// Tarayıcının ihtiyaç duyduğu GİZLİ OLMAYAN ayarlar sabit dosyaya yazılır (her açılışta sunucu beklenmez).
+const rawUrl = (process.env.SUPABASE_URL || '').trim();
+const publishableKey = (process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
+if (rawUrl && publishableKey.startsWith('sb_publishable_')) {
+  writeFileSync(join(root, 'public', 'config.json'), JSON.stringify({
+    supabaseUrl: new URL(rawUrl).origin, publishableKey, environment: process.env.VERCEL_ENV || 'development',
+  }));
+  console.log('config.json yazıldı');
+}

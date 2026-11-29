@@ -28,14 +28,15 @@ export const rateHtml = (r, target) => `<span class="rate ${rateClass(r, target)
 
 export async function getConfig() {
   if (!_cfg) {
-    try { _cfg = JSON.parse(sessionStorage.getItem('uht-cfg') || 'null'); } catch { _cfg = null; }
+    // Derlemede hazırlanan dosya (hızlı); yoksa sunucu ucu kullanılır
+    _cfg = await fetch('/config.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!_cfg?.supabaseUrl || !_cfg?.publishableKey) _cfg = null;
   }
   if (!_cfg) {
     const res = await fetch('/api/config', { cache: 'no-store' });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Yapılandırma alınamadı');
     _cfg = data;
-    try { sessionStorage.setItem('uht-cfg', JSON.stringify(data)); } catch { /* yok say */ }
   }
   return _cfg;
 }
