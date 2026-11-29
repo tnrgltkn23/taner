@@ -1,7 +1,8 @@
 import {
   requireSession, logout, unwrap, ITEMS, itemLabel, emptyTotals, rates, pct, rateClass, istanbulToday, fmtShort,
-  fmtLong, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs,
+  fmtLong, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig,
 } from './common.js';
+import { toTarget, idleMinutes, IDLE_LIMIT, REPEAT } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
 const ctx = await requireSession('expert');
@@ -41,6 +42,10 @@ function renderDaily() {
     const box = $(`r-${key}`);
     box.className = `rate-box ${rateClass(val, target)}`;
     box.querySelector('.val').textContent = pct(val);
+    const left = toTarget(totals[`${key}_ikna`], ITEMS.filter((i) => i.group === key).reduce((n, i) => n + totals[i.code], 0), target);
+    const g = box.querySelector('.goal') || box.appendChild(Object.assign(document.createElement('span'), { className: 'goal' }));
+    g.textContent = !left ? '' : !left.ok ? (left.need === null ? 'Hedefin altında' : `Hedefe ${left.need} ikna kaldı`)
+      : left.spare > 0 ? `Hedeftesin · ${left.spare} olumsuz payın var` : 'Hedeftesin · payın kalmadı';
   }
   document.querySelectorAll('[data-add]').forEach((b) => { b.disabled = busy.has(b.dataset.add) || settings.maintenance; });
 }
@@ -169,11 +174,15 @@ async function loadHistory() {
 
 // ---------------------------------------------------------------- Molam (yalnızca kendi mola sırası)
 const hhmm = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-async function loadMola() {
+async function fetchMyPlan() {
   const { data } = await client.auth.getSession();
   const res = await fetch('/api/mola/my-plan', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
   const out = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(out.error || 'Mola planı alınamadı');
+  return out;
+}
+async function loadMola() {
+  const out = await fetchMyPlan();
   const p = out.plan;
   if (!p) {
     $('m-sub').textContent = '';
@@ -198,6 +207,36 @@ async function loadMola() {
   }).join('') || '<tr><td colspan="4" class="empty">Planınızda mola saati yok.</td></tr>'}</tbody></table></div>`;
 }
 setInterval(() => { if (tab === 'mola' && !document.hidden) loadMola().catch(() => {}); }, 60_000);
+
+// ---------------------------------------------------------------- Akıllı hatırlatma
+// Vardiyada olup molada olmayan ve 45 dk kayıt girmeyen uzmana kapatılabilir uyarı; kapatınca 30 dk susar.
+let myPlan = null; let planAt = 0; let remindAfter = 0;
+function showReminder(min) {
+  if (document.querySelector('.remind')) return;
+  const el = document.createElement('div');
+  el.className = 'remind';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<span class="ico" aria-hidden="true">⏰</span><div><b>${min} dakikadır kayıt girmedin</b><p>İkna, geçiş, iptal, 14271 ve 17891 işlemlerini girmeyi unutma. Sayıların ertesi gün resmi raporla karşılaştırılıyor.</p></div><button class="btn sm green" type="button">Tamam</button>`;
+  el.querySelector('button').addEventListener('click', () => { el.remove(); remindAfter = Date.now() + REPEAT * 60_000; });
+  document.body.appendChild(el);
+}
+const istMinute = (d) => { const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).split(':').map(Number); return h * 60 + m; };
+async function checkReminder() {
+  if (document.hidden || settings.maintenance || Date.now() < remindAfter) return;
+  if (Date.now() - planAt > 10 * 60_000) { myPlan = await fetchMyPlan(); planAt = Date.now(); }
+  const p = myPlan?.plan;
+  if (!p) return;
+  const now = istMinute(new Date()) + (p.date < istanbulToday() ? 1440 : 0);
+  const { last_entry_at: last } = unwrap(await client.from('users').select('last_entry_at').eq('id', user.id).single());
+  const ago = last ? Math.floor((Date.now() - Date.parse(last)) / 60_000) : null;
+  const idle = idleMinutes(p, now, ago === null ? null : now - ago);
+  if (idle !== null && idle >= IDLE_LIMIT) showReminder(idle);
+  else document.querySelector('.remind')?.remove();
+}
+setInterval(() => checkReminder().catch(() => {}), 60_000);
+setTimeout(() => checkReminder().catch(() => {}), 5_000);
+// Yalnızca test ortamında: /uzman?deneme=hatirlatma uyarıyı hemen gösterir
+if (new URLSearchParams(location.search).get('deneme') === 'hatirlatma') getConfig().then((c) => { if (c.environment !== 'production') { remindAfter = Infinity; showReminder(IDLE_LIMIT); } });
 
 // ---------------------------------------------------------------- Mini yarışma duyurusu
 // Başlangıç saatinde açık ekranlara 10 saniyelik duyuru çıkar; yarışma sürerken giriş yapan
