@@ -24,16 +24,3 @@
 .embed .portal-hero, .embed #home-navigation, .embed .site-header, .embed .admin-nav, .embed footer, .embed .admin-login { display: none !important; }
 .embed body { background: transparent; }
 .embed #workspace { margin-top: 0 !important; padding-top: 0 !important; }
-
-/* Canlı Pano: sıradaki mola grupları */
-.next-groups{margin:18px 0}
-.next-groups-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
-.next-groups-list .admin-empty{grid-column:1/-1}
-.next-group{border:1px solid #e7e1f3;border-radius:18px;padding:16px;background:#fff}
-.next-group.first{border-color:#8b3dff;background:#f3eefe}
-.next-group-tag{margin:0;font-size:11px;font-weight:700;letter-spacing:1px;color:#6f2ee0}
-.next-group-time{display:block;font-size:30px;line-height:1.2;color:#2e2258}
-.next-group-people{list-style:none;margin:10px 0 0;padding:0;max-height:220px;overflow:auto}
-.next-group-people li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #ece7f6;font-size:14px}
-.next-group-people small{color:#6b6480;white-space:nowrap}
-@media(max-width:750px){.next-groups-list{grid-template-columns:1fr}}
