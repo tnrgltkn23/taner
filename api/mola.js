@@ -5,6 +5,7 @@ import {
   HttpError, adminClient, check, clientIp, UUID_RE, hashPassword, verifyPassword, DUMMY_HASH,
   tooMany, recordAttempt, audit, sleep, sessionKey, requireAdmin, getCaller,
 } from './_lib/core.js';
+import { idleMinutes, IDLE_LIMIT } from '../public/js/coach.js';
 
 const SESSION_S = 8 * 3600;
 const COOKIE = 'uzman_mola';
@@ -114,6 +115,25 @@ async function route(req, r, method, b, q) {
       check(await db().from('portal_settings').upsert({ key: 'maintenance', value, updated_at: new Date().toISOString() }));
       return [200, value];
     }
+  }
+  // Vardiyada olup molada olmayan ve IDLE_LIMIT dakikadır kayıt girmeyen uzmanlar
+  if (r === 'admin/idle' && method === 'GET') {
+    const [row, users] = await Promise.all([
+      db().from('mola_plans').select('data').eq('date', today()).maybeSingle().then(check),
+      db().from('users').select('id, full_name, last_entry_at, team_leader_id').eq('role', 'expert').eq('active', true).not('full_name', 'is', null).then(check),
+    ]);
+    if (!row) return [200, { list: [] }];
+    const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number);
+    const now = h * 60 + m;
+    const byName = new Map(users.map((u) => [planKey(u.full_name), u]));
+    const list = row.data.employees.flatMap((e) => {
+      const u = byName.get(planKey(e.name));
+      if (!u) return [];
+      const last = u.last_entry_at ? now - Math.floor((Date.now() - Date.parse(u.last_entry_at)) / 60_000) : null;
+      const minutes = idleMinutes({ ...e, settings: row.data.settings }, now, last);
+      return minutes !== null && minutes >= IDLE_LIMIT ? [{ id: u.id, name: u.full_name, team: u.team_leader_id, minutes }] : [];
+    });
+    return [200, { list: list.sort((a, b) => b.minutes - a.minutes) }];
   }
   // İzinli / raporlu işaretleme: kişi o günün planından çıkar (absent listesinde saatleriyle saklanır) ya da geri döner
   if (r === 'admin/absence' && method === 'POST') {

@@ -2,6 +2,7 @@ import {
   requireSession, logout, unwrap, api, ITEMS, itemLabel, emptyTotals, rates, pct, rateHtml, istanbulToday, fmtShort,
   fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs,
 } from './common.js';
+import { toTarget, IDLE_LIMIT } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
 const ctx = await requireSession('admin');
@@ -140,7 +141,7 @@ function kpiCards(curRows, prevRows, c) {
     { lbl: 'Toplam İkna', val: ikna.toLocaleString('tr-TR'), cls: '', d: iknaDelta, hint: '484 İkna + 16234 İkna' },
     { lbl: 'Total Take Rate', val: pct(totalRate(cur)), cls: '', d: pointDelta(totalRate(cur), totalRate(prevAll), c.pName), hint: 'Tüm İkna / tüm 6 kalem' },
   ];
-  return { r, html: `<div class="kpis">${cards.map((k) => `<div class="kpi ${k.cls}"><span class="lbl">${k.lbl}</span><span class="val">${k.val}</span><span class="delta ${k.d.cls}">${esc(k.d.text)}</span><span class="hint">${k.hint}</span></div>`).join('')}</div>` };
+  return { r, cur, html: `<div class="kpis">${cards.map((k) => `<div class="kpi ${k.cls}"><span class="lbl">${k.lbl}</span><span class="val">${k.val}</span><span class="delta ${k.d.cls}">${esc(k.d.text)}</span><span class="hint">${k.hint}</span></div>`).join('')}</div>` };
 }
 
 async function renderHome() {
@@ -175,6 +176,16 @@ async function renderHome() {
     const d = (rate - target) * 100;
     el.classList.add(d >= 0 ? 'up' : 'down');
     el.textContent = d >= 0 ? `▲ +${fmt1(d)} puan hedefin üstünde` : `▼ ${fmt1(d)} puan hedefin altında`;
+  }
+
+  // Yapılan adetler ve hedefe kalan ikna (seçili dönem, tüm ekip)
+  for (const [el, g, target] of [[$('k-tpp-c'), 'pp', tpp], [$('k-tsd-c'), 'sd', tsd]]) {
+    const list = ITEMS.filter((i) => i.group === g);
+    const total = list.reduce((n, i) => n + general.cur[i.code], 0);
+    const left = toTarget(general.cur[`${g}_ikna`], total, target);
+    const note = !left ? 'Henüz kayıt yok' : !left.ok ? (left.need === null ? 'Hedefin altında' : `Hedefe ${left.need.toLocaleString('tr-TR')} ikna kaldı`)
+      : left.spare > 0 ? `Hedefte · ${left.spare.toLocaleString('tr-TR')} olumsuz payı var` : 'Hedefte · payı kalmadı';
+    el.innerHTML = `<div class="goal-items">${list.map((i) => `<span>${esc(i.label)} <b>${general.cur[i.code].toLocaleString('tr-TR')}</b></span>`).join('')}<span>Toplam <b>${total.toLocaleString('tr-TR')}</b></span></div><div class="goal-note ${left ? (left.ok ? 'up' : 'down') : ''}">${note}</div>`;
   }
 
   // Takım lideri bazlı
@@ -764,6 +775,34 @@ async function renderLogins() {
     rows.map((r) => `<tr><td class="left num small">${fmtDateTime(r.created_at)}</td><td class="left">${r.user?.is_super ? '<span class="pill gray">Üst yönetici</span>' : '<span class="pill amber">Yönetici</span>'}</td><td class="left num"><b>${esc(r.ip || '—')}</b></td><td class="left small" title="${esc(r.user_agent || '')}">${esc(shortUa(r.user_agent))}</td></tr>`).join('')
     || '<tr><td colspan="4" class="empty">Kayıt yok.</td></tr>'}</tbody>`;
 }
+
+// ---------------------------------------------------------------- Kayıt girmeyenler uyarısı
+// Vardiyada olup molada olmayan ve 45 dk kayıt girmeyen uzmanlar (bugünkü mola planına göre, dakikada bir)
+const idleBox = document.createElement('aside');
+idleBox.className = 'idle-box hidden';
+idleBox.innerHTML = '<button type="button" class="idle-toggle" aria-expanded="false"></button><ul hidden></ul>';
+document.body.appendChild(idleBox);
+idleBox.querySelector('button').addEventListener('click', (ev) => {
+  const ul = idleBox.querySelector('ul');
+  ul.hidden = !ul.hidden;
+  ev.currentTarget.setAttribute('aria-expanded', String(!ul.hidden));
+});
+let idleKnown = null;
+async function checkIdle() {
+  if (document.hidden) return;
+  const { data } = await client.auth.getSession();
+  const res = await fetch('/api/mola/admin/idle', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
+  if (!res.ok) return;
+  const { list } = await res.json();
+  idleBox.classList.toggle('hidden', !list.length);
+  idleBox.querySelector('button').textContent = `⏰ ${list.length} kişi ${IDLE_LIMIT} dakikadır kayıt girmedi`;
+  idleBox.querySelector('ul').innerHTML = list.map((x) => `<li><b>${esc(x.name)}</b><span>${esc(teamName(x.team) || '—')}</span><em>${x.minutes} dk</em></li>`).join('');
+  const fresh = list.filter((x) => !idleKnown?.has(x.id));
+  if (fresh.length) toast(fresh.length > 3 || !idleKnown ? `${fresh.length} kişi ${IDLE_LIMIT} dakikadır kayıt girmedi` : `${fresh.map((x) => x.name).join(', ')} ${IDLE_LIMIT} dakikadır kayıt girmedi`, '', { ms: 8000 });
+  idleKnown = new Set(list.map((x) => x.id));
+}
+setInterval(() => checkIdle().catch(() => {}), 60_000);
+setTimeout(() => checkIdle().catch(() => {}), 3_000);
 
 // ---------------------------------------------------------------- Sekmeler ve senkronizasyon
 const showMola = (v) => async () => {
