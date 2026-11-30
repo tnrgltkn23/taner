@@ -193,6 +193,10 @@ async function loadMola() {
   const p = out.plan;
   if (!p) {
     $('m-sub').textContent = '';
+    if (out.reason === 'maintenance') {
+      $('m-body').innerHTML = '<div class="mola-maint"><span aria-hidden="true">💬</span><b>Mola için WhatsApp grubundan ilerlenmektedir.</b></div>';
+      return;
+    }
     $('m-body').innerHTML = `<p class="empty">${{ name: 'Ad soyadınız tanımlı olmadığı için planınız eşleştirilemedi. Yöneticinize bildirin.', absent: 'Bugün izinli / raporlu olarak işaretlendiniz; mola planınız yok.', missing: 'Bugünkü planda adınız bulunamadı. Yöneticinize bildirin.' }[out.reason] || 'Bugün için mola planı henüz yüklenmedi.'}</p>`;
     return;
   }
@@ -231,6 +235,7 @@ const istMinute = (d) => { const [h, m] = new Intl.DateTimeFormat('en-GB', { tim
 async function checkReminder() {
   if (document.hidden || settings.maintenance || Date.now() < remindAfter) return;
   if (Date.now() - planAt > 10 * 60_000) { myPlan = await fetchMyPlan(); planAt = Date.now(); }
+  if (!myPlan?.plan) document.querySelector('.remind')?.remove();
   const p = myPlan?.plan;
   if (!p) return;
   const now = istMinute(new Date()) + (p.date < istanbulToday() ? 1440 : 0);
@@ -309,7 +314,7 @@ firstLoad.catch(() => {});
 await client.realtime.setAuth(session.access_token);
 client.channel(`uzman-${user.id}`)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'entries', filter: `user_id=eq.${user.id}` }, refresh)
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, refresh)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, () => { planAt = 0; refresh(); })
   .on('postgres_changes', { event: '*', schema: 'public', table: 'contests' }, () => loadContests().catch(() => {}))
   .subscribe((status) => { setLive($('live'), status); if (status === 'SUBSCRIBED') refresh(); });
 

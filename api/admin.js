@@ -193,6 +193,13 @@ const actions = {
     return { audit: { maintenance: on } };
   },
 
+  async set_mola_maintenance(me, b) {
+    const on = Boolean(b.on);
+    check(await adminClient().from('settings')
+      .update({ mola_maintenance: on, updated_at: new Date().toISOString(), updated_by: me.id }).eq('id', 1));
+    return { audit: { maintenance: on } };
+  },
+
   async change_own_password(me, b) {
     const admin = adminClient();
     const row = check(await admin.from('users').select('password_hash').eq('id', me.id).single());

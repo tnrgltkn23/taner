@@ -1,5 +1,5 @@
 // Mola planı: yönetici ekranındaki sekmeler ve uzmanın Molam sekmesi. Planlar mola_plans tablosunda.
-import { HttpError, adminClient, check, audit, requireAdmin, getCaller } from './_lib/core.js';
+import { HttpError, adminClient, check, audit, requireAdmin, getCaller, getSettings } from './_lib/core.js';
 import { idleMinutes, IDLE_LIMIT } from '../public/js/coach.js';
 
 const db = () => adminClient();
@@ -34,6 +34,8 @@ async function myPlan(req) {
   if (u.role !== 'expert') throw new HttpError(403, 'Bu ekran uzmanlar içindir');
   const { full_name: name } = check(await db().from('users').select('full_name').eq('id', u.id).single());
   const d = today();
+  // Mola bakımda: plan uzmana gönderilmez (hatırlatma da plana bağlı olduğu için durur)
+  if ((await getSettings()).mola_maintenance) return { today: d, plan: null, reason: 'maintenance' };
   if (!name) return { today: d, plan: null, reason: 'name' };
   const prev = new Date(Date.parse(d + 'T12:00:00Z') - 86400_000).toISOString().slice(0, 10);
   const rows = check(await db().from('mola_plans').select('date, data').in('date', [d, prev]));
@@ -56,6 +58,7 @@ async function route(req, r, method, b, q) {
   if (!me) return [401, { error: 'Yönetici oturumu gerekli.' }];
   // Vardiyada olup molada olmayan ve IDLE_LIMIT dakikadır kayıt girmeyen uzmanlar
   if (r === 'admin/idle' && method === 'GET') {
+    if ((await getSettings()).mola_maintenance) return [200, { list: [] }];
     const [row, users] = await Promise.all([
       db().from('mola_plans').select('data').eq('date', today()).maybeSingle().then(check),
       db().from('users').select('id, full_name, last_entry_at, team_leader_id').eq('role', 'expert').eq('active', true).not('full_name', 'is', null).then(check),
