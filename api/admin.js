@@ -2,7 +2,7 @@
 // ve yönetici işlem geçmişine (admin_audit) yazılır.
 import {
   handler, HttpError, adminClient, check, requireAdmin, audit, normUsername, hashPassword, verifyPassword,
-  USERNAME_RE, USER_PASSWORD_RE, UUID_RE, ITEMS,
+  USERNAME_RE, USER_PASSWORD_RE, UUID_RE, ITEMS, tooMany, recordAttempt,
 } from './_lib/core.js';
 import { runBackup, listBackups, backupUrl } from './_lib/backup.js';
 
@@ -271,6 +271,29 @@ const actions = {
     if (next.length < 4 || next.length > 100) throw new HttpError(400, 'Yeni şifre en az 4 karakter olmalı');
     check(await admin.from('users').update({ password_hash: hashPassword(next), updated_at: new Date().toISOString() }).eq('id', me.id));
     return { audit: {} };
+  },
+
+  // Üst yönetici, diğer yöneticinin şifresini değiştirir (kendi şifresiyle onaylar); açık oturumlar kapanır
+  async set_admin_password(me, b) {
+    if (!me.is_super) throw new HttpError(403, 'Bu işlem yalnızca üst yönetici içindir');
+    const id = uuid(b.id, 'yönetici');
+    const next = String(b.next || '');
+    if (next.length < 4 || next.length > 100) throw new HttpError(400, 'Yeni şifre en az 4 karakter olmalı');
+    const key = `super:${me.id}`;
+    if (await tooMany('admin_pw', key, 5, 15)) throw new HttpError(429, 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.');
+    const admin = adminClient();
+    const own = check(await admin.from('users').select('password_hash').eq('id', me.id).single());
+    if (!verifyPassword(String(b.current || ''), own.password_hash)) {
+      await recordAttempt('admin_pw', key, false);
+      throw new HttpError(400, 'Kendi şifreniz hatalı');
+    }
+    // Yönetici girişi yalnızca şifreyle ayırt edilir: iki hesabın şifresi aynı olamaz
+    if (verifyPassword(next, own.password_hash)) throw new HttpError(400, 'Yönetici şifresi sizin şifrenizle aynı olamaz');
+    const u = check(await admin.from('users').select('id, username, role, active, is_super').eq('id', id).maybeSingle());
+    if (!u || u.role !== 'admin' || u.is_super || !u.active) throw new HttpError(404, 'Yönetici bulunamadı');
+    check(await admin.from('users').update({ password_hash: hashPassword(next), updated_at: new Date().toISOString() }).eq('id', u.id));
+    check(await admin.rpc('revoke_auth_sessions', { p_user: u.id }));
+    return { audit: { username: u.username } };
   },
 
   async set_count(me, b) {

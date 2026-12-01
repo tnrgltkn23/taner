@@ -224,13 +224,24 @@
 
       <div class="panel-grid" style="margin-top:16px">
         <div class="card">
-          <div class="card-head"><h2>Yönetici şifresini değiştir</h2></div>
+          <div class="card-head"><h2>Kendi şifremi değiştir</h2></div>
           <form id="pw-form" class="stack">
             <input type="password" id="pw-cur" placeholder="Mevcut şifre" autocomplete="current-password" required>
             <input type="password" id="pw-new" placeholder="Yeni şifre (en az 4 karakter)" autocomplete="new-password" minlength="4" required>
             <input type="password" id="pw-new2" placeholder="Yeni şifre (tekrar)" autocomplete="new-password" minlength="4" required>
             <button class="btn navy" type="submit">Şifreyi değiştir</button>
           </form>
+          <div id="ap-box" class="hidden">
+            <h2 style="margin:22px 0 12px">Diğer yöneticinin şifresi</h2>
+            <form id="ap-form" class="stack">
+              <select id="ap-user" aria-label="Yönetici" required></select>
+              <input type="password" id="ap-new" placeholder="Yöneticinin yeni şifresi (en az 4 karakter)" autocomplete="new-password" minlength="4" required>
+              <input type="password" id="ap-new2" placeholder="Yeni şifre (tekrar)" autocomplete="new-password" minlength="4" required>
+              <input type="password" id="ap-cur" placeholder="Sizin şifreniz (onay için)" autocomplete="off" required>
+              <button class="btn navy" type="submit">Yöneticinin şifresini değiştir</button>
+            </form>
+            <p class="muted small" style="margin:10px 0 0">Yalnızca üst yönetici görür. Yöneticinin açık oturumları kapatılır.</p>
+          </div>
         </div>
         <div class="card">
           <div class="card-head"><h2>Son yönetici işlemleri</h2></div>

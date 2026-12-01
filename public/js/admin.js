@@ -587,7 +587,7 @@ $('r-table').addEventListener('click', (ev) => {
 // ---------------------------------------------------------------- Yönetici paneli
 const AUDIT_NAMES = {
   admin_login: 'Yönetici girişi', create_user: 'Kullanıcı ekleme', delete_user: 'Kullanıcı silme', set_user_password: 'Kullanıcı şifresi',
-  set_targets: 'Hedef kartı', set_maintenance: 'Bakım modu', set_mola_maintenance: 'Mola bakım modu', change_own_password: 'Yönetici şifresi', set_count: 'Adet düzeltme',
+  set_targets: 'Hedef kartı', set_maintenance: 'Bakım modu', set_mola_maintenance: 'Mola bakım modu', change_own_password: 'Kendi şifresi', set_admin_password: 'Yönetici şifresi (üst yönetici)', set_count: 'Adet düzeltme',
   delete_entry: 'Kayıt silme', set_team: 'Takım değişikliği', create_team_leader: 'Takım lideri ekleme', delete_team_leader: 'Takım lideri silme',
   create_contest: 'Yarışma oluşturma', cancel_contest: 'Yarışma iptali', upload_official: 'Resmi rapor yükleme', portal_plans: 'Mola planı yükleme', portal_plan_delete: 'Mola planı silme',
   create_leader_login: 'Lider girişi açma', set_leader_password: 'Lider şifresi', delete_leader_login: 'Lider girişi kapatma', db_backup: 'Veritabanı yedeği', download_backup: 'Yedek indirme',
@@ -640,6 +640,7 @@ async function renderPanel() {
       : `<button class="btn sm" data-ladd="${t.id}">Giriş ver</button>`}<button class="btn sm danger" data-tdel="${t.id}">Sil</button></div></td></tr>`; }).join('')
     || '<tr><td colspan="4" class="empty">Takım lideri yok.</td></tr>'}</tbody>`;
 
+  renderAdminPw().catch((e) => toast(e.message, 'error'));
   if (!backupsLoaded) { backupsLoaded = true; renderBackups().catch((e) => { $('b-state').textContent = e.message; }); }
 
   // Yarışmalar
@@ -833,6 +834,20 @@ $('pw-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if ($('pw-new').value !== $('pw-new2').value) return toast('Yeni şifreler eşleşmiyor', 'error');
   try { await adminApi('change_own_password', { current: $('pw-cur').value, next: $('pw-new').value }); ev.target.reset(); toast('Yönetici şifresi değiştirildi', 'success'); } catch (e) { toast(e.message, 'error'); }
+});
+
+// Üst yönetici: diğer yöneticinin şifresi
+async function renderAdminPw() {
+  if (!isSuper) return;
+  const list = unwrap(await client.from('users').select('id, username').eq('role', 'admin').eq('is_super', false).eq('active', true).order('username'));
+  fillSelect($('ap-user'), list.map((x) => ({ v: x.id, l: x.username })), list[0]?.id || '');
+  $('ap-box').classList.toggle('hidden', !list.length);
+}
+$('ap-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if ($('ap-new').value !== $('ap-new2').value) return toast('Yeni şifreler eşleşmiyor', 'error');
+  try { await adminApi('set_admin_password', { id: $('ap-user').value, next: $('ap-new').value, current: $('ap-cur').value }); ev.target.reset(); toast('Yöneticinin şifresi değiştirildi', 'success'); } catch (e) { toast(e.message, 'error'); }
+  refresh();
 });
 
 // ---------------------------------------------------------------- Gizli ekran (üst yönetici)
