@@ -4,6 +4,7 @@ import {
   handler, HttpError, adminClient, check, requireAdmin, audit, normUsername, hashPassword, verifyPassword,
   USERNAME_RE, USER_PASSWORD_RE, UUID_RE, ITEMS,
 } from './_lib/core.js';
+import { runBackup, listBackups, backupUrl } from './_lib/backup.js';
 
 const uuid = (v, name = 'kullanıcı') => {
   if (!UUID_RE.test(String(v || ''))) throw new HttpError(400, `Geçersiz ${name}`);
@@ -33,6 +34,24 @@ async function teamLeaderById(id) {
   const t = check(await adminClient().from('team_leaders').select('id, name').eq('id', id).maybeSingle());
   if (!t) throw new HttpError(404, 'Takım lideri bulunamadı');
   return t;
+}
+
+// Kolay tahmin edilen şifreler (11111, 12345, 54321 …) lider hesabında kabul edilmez
+const weakPin = (p) => /^(\d)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p);
+function leaderPassword(v) {
+  const p = String(v || '');
+  if (!USER_PASSWORD_RE.test(p)) throw new HttpError(400, 'Şifre 5 haneli rakam olmalıdır');
+  if (weakPin(p)) throw new HttpError(400, 'Bu şifre çok kolay. Başka bir 5 haneli şifre girin');
+  return p;
+}
+async function leaderById(id) {
+  const u = check(await adminClient().from('users').select('id, username, role, active, team_leader_id').eq('id', id).maybeSingle());
+  if (!u || u.role !== 'leader' || !u.active) throw new HttpError(404, 'Takım lideri hesabı bulunamadı');
+  return u;
+}
+async function closeAccount(id) {
+  check(await adminClient().from('users').update({ active: false, updated_at: new Date().toISOString() }).eq('id', id));
+  check(await adminClient().rpc('revoke_auth_sessions', { p_user: id }));
 }
 
 async function expertById(id) {
@@ -81,8 +100,52 @@ const actions = {
 
   async delete_team_leader(me, b) {
     const t = await teamLeaderById(uuid(b.id, 'takım lideri'));
+    for (const l of check(await adminClient().from('users').select('id').eq('role', 'leader').eq('active', true).eq('team_leader_id', t.id))) await closeAccount(l.id);
     check(await adminClient().from('team_leaders').delete().eq('id', t.id)); // kullanıcıların takımı boşalır
     return { audit: { name: t.name } };
+  },
+
+  // Takım lideri giriş hesabı: yalnızca kendi takımının toplamlarını görür
+  async create_leader_login(me, b) {
+    const t = await teamLeaderById(uuid(b.team_leader_id, 'takım lideri'));
+    const username = normUsername(b.username);
+    if (!USERNAME_RE.test(username)) throw new HttpError(400, 'Kullanıcı adı yalnızca küçük harf, rakam ve . _ - içerebilir (Türkçe karakter yok)');
+    const password = leaderPassword(b.password);
+    const db = adminClient();
+    const own = check(await db.from('users').select('id').eq('role', 'leader').eq('active', true).eq('team_leader_id', t.id));
+    if (own.length) throw new HttpError(409, 'Bu takım liderinin girişi zaten var');
+    const existing = check(await db.from('users').select('id, role, active').eq('username', username).maybeSingle());
+    if (existing && (existing.active || existing.role !== 'leader')) throw new HttpError(409, 'Bu kullanıcı adı zaten kullanılıyor');
+    const row = { role: 'leader', active: true, password_hash: hashPassword(password), team_leader_id: t.id, updated_at: new Date().toISOString() };
+    check(existing ? await db.from('users').update(row).eq('id', existing.id) : await db.from('users').insert({ username, ...row }));
+    return { audit: { username, team: t.name } };
+  },
+
+  async set_leader_password(me, b) {
+    const u = await leaderById(uuid(b.id));
+    const password = leaderPassword(b.password);
+    check(await adminClient().from('users').update({ password_hash: hashPassword(password), updated_at: new Date().toISOString() }).eq('id', u.id));
+    check(await adminClient().rpc('revoke_auth_sessions', { p_user: u.id }));
+    return { audit: { username: u.username } };
+  },
+
+  async delete_leader_login(me, b) {
+    const u = await leaderById(uuid(b.id));
+    await closeAccount(u.id);
+    return { audit: { username: u.username } };
+  },
+
+  // Veritabanı yedeği (dosya indirme yalnızca üst yönetici: müşteri numaraları içerir)
+  async backup_now() {
+    const r = await runBackup();
+    return { result: r, audit: r, name: 'db_backup' };
+  },
+  async list_backups() {
+    return { result: await listBackups(), noAudit: true };
+  },
+  async download_backup(me, b) {
+    if (!me.is_super) throw new HttpError(403, 'Yedeği yalnızca üst yönetici indirebilir');
+    return { result: { url: await backupUrl(b.name) }, audit: { name: b.name } };
   },
 
   async create_contest(me, b) {
@@ -239,6 +302,6 @@ export default handler(['POST'], async (req, body) => {
   const fn = Object.hasOwn(actions, action) ? actions[action] : null;
   if (!fn) throw new HttpError(400, 'Bilinmeyen işlem');
   const out = (await fn(me, body)) || {};
-  if (!out.noAudit) await audit(me.id, action, out.audit || {});
+  if (!out.noAudit) await audit(me.id, out.name || action, out.audit || {});
   return { ok: true, ...(out.result !== undefined ? { result: out.result } : {}) };
 });

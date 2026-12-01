@@ -1,4 +1,4 @@
-// Uzman girişi: kullanıcı adı + 5 haneli şifre.
+// Uzman ve takım lideri girişi: kullanıcı adı + 5 haneli şifre.
 import {
   handler, HttpError, adminClient, check, clientIp, normUsername, USERNAME_RE, USER_PASSWORD_RE,
   verifyPassword, DUMMY_HASH, tooMany, recordAttempt, mintSession, publicUser, getSettings, sleep,
@@ -18,11 +18,11 @@ export default handler(['POST'], async (req, body) => {
     tooMany('user', `ip:${ip}`, 25, 15),
     getSettings(),
     admin.from('users').select('id, username, role, active, auth_user_id, password_hash')
-      .eq('username', username).eq('role', 'expert').maybeSingle(),
+      .eq('username', username).in('role', ['expert', 'leader']).maybeSingle(),
   ]);
   if (lockUser || lockIp) throw new HttpError(429, 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.');
-  if (settings.maintenance) throw new HttpError(503, 'Sistem bakımda. Lütfen daha sonra tekrar deneyin.');
   const user = check(userRes);
+  if (settings.maintenance && user?.role !== 'leader') throw new HttpError(503, 'Sistem bakımda. Lütfen daha sonra tekrar deneyin.');
 
   const ok = verifyPassword(password, user?.password_hash || DUMMY_HASH) && user?.active;
   if (!ok) {

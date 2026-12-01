@@ -34,6 +34,7 @@
       <h1 id="page-title">Ana Sayfa</h1><span class="pill gray">Pusula CX</span>
       <span id="env" class="env-badge hidden"></span>
       <span class="spacer"></span>
+      <button class="btn sm hidden" id="notify" type="button">Bildirimleri aç</button>
       <span id="maint-badge" class="pill red hidden">BAKIM MODU AÇIK</span>
       <span id="mola-maint-badge" class="pill amber hidden">MOLA BAKIMDA</span>
       <span id="live" class="live"><span class="dot"></span><span class="txt">Bağlanıyor…</span></span>
@@ -78,6 +79,11 @@
         </div>
         <div class="table-wrap"><table id="d-table"></table></div>
         <p class="muted small" id="d-hint" style="margin:10px 0 0"></p>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h2>45 dakika uyarıları</h2><input type="date" id="i-day" aria-label="Uyarı günü"></div>
+        <div class="table-wrap" style="max-height:420px"><table id="i-table"></table></div>
+        <p class="muted small" style="margin:10px 0 0">Vardiyada olup molada olmayan uzmanların 45 dakikayı aşan kayıtsız dönemleri. Sayfa kapalıyken de 5 dakikada bir kaydedilir, 90 gün saklanır.</p>
       </div>
     </section>
 
@@ -172,7 +178,7 @@
             <button class="btn green" type="submit">Ekle</button>
           </form>
           <div class="table-wrap"><table id="t-table"></table></div>
-          <p class="muted small" style="margin:10px 0 0">Kullanıcının takımını yukarıdaki kullanıcı listesinden değiştirebilirsiniz.</p>
+          <p class="muted small" style="margin:10px 0 0">Kullanıcının takımını yukarıdaki kullanıcı listesinden değiştirebilirsiniz. "Giriş ver" ile lider, Kullanıcı Girişi ekranından kendi takımını izler.</p>
         </div>
         <div class="card">
           <div class="card-head"><h2>Mini yarışma oluştur</h2></div>
@@ -208,6 +214,12 @@
           <button class="btn navy" type="submit" style="align-self:flex-end">Getir</button>
         </form>
         <div class="table-wrap" style="max-height:420px"><table id="q-table"></table></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h2>Veritabanı yedekleri</h2><div class="row"><span id="b-state"></span><button class="btn navy" id="b-now" type="button">Şimdi yedek al</button></div></div>
+        <div class="table-wrap" style="max-height:260px"><table id="b-table"></table></div>
+        <p class="muted small" style="margin:10px 0 0">Her gece 03.00 civarında otomatik alınır, 14 gün saklanır. Dosyayı yalnızca üst yönetici indirebilir; müşteri numaraları içerir, şifre içermez.</p>
       </div>
 
       <div class="panel-grid" style="margin-top:16px">

@@ -141,6 +141,7 @@ export function modal({ title, message = '', input = null, ok = 'Tamam', cancel 
 }
 
 // ---- Oturum
+export const homeOf = (role) => (role === 'admin' ? '/yonetici' : role === 'leader' ? '/takim' : '/uzman');
 export async function requireSession(role) {
   const client = await getClient();
   const { data } = await client.auth.getSession();
@@ -152,7 +153,7 @@ export async function requireSession(role) {
     location.replace('/?e=oturum');
     return null;
   }
-  if (user.role !== role) { location.replace(user.role === 'admin' ? '/yonetici' : '/uzman'); return null; }
+  if (user.role !== role) { location.replace(homeOf(user.role)); return null; }
   client.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') location.replace('/'); });
   return { client, user, session: data.session };
 }

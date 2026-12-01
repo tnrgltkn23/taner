@@ -3,7 +3,8 @@ import {
   fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, meterHtml,
 } from './common.js';
 import { gsmInvalid, gsmSimilar } from './gsm.js';
-import { toTarget, IDLE_LIMIT } from './coach.js';
+import { toTarget } from './coach.js';
+import { setupIdle, renderIdleLog } from './idle.js';
 
 const $ = (id) => document.getElementById(id);
 const ctx = await requireSession('admin');
@@ -17,6 +18,7 @@ const adminApi = (action, body = {}) => api('/api/admin', { action, ...body }, {
 let tab = 'home';
 let users = [];
 let teams = [];
+let leaders = [];
 let isSuper = false;
 let settings = { postpre_target: 0.65, savedesk_target: 0.75, maintenance: false };
 const T = () => ({ pp: Number(settings.postpre_target), sd: Number(settings.savedesk_target) });
@@ -49,15 +51,17 @@ function fillUserSelects() {
 
 let firstLoad = true;
 async function loadBase() {
-  const [u, s, t, m] = await Promise.all([
+  const [u, s, t, l, m] = await Promise.all([
     client.from('users').select('id, username, role, active, last_entry_at, created_at, team_leader_id').eq('role', 'expert').order('username'),
     client.from('settings').select('*').eq('id', 1).single(),
     client.from('team_leaders').select('id, name').order('name'),
+    client.from('users').select('id, username, team_leader_id').eq('role', 'leader').eq('active', true),
     firstLoad ? client.from('users').select('is_super').eq('id', me.id).single() : Promise.resolve(null),
   ]);
   users = unwrap(u);
   settings = unwrap(s);
   teams = unwrap(t);
+  leaders = unwrap(l);
   if (m) { isSuper = Boolean(unwrap(m)?.is_super); $('tab-logins').classList.toggle('hidden', !isSuper); }
   firstLoad = false;
   $('maint-badge').classList.toggle('hidden', !settings.maintenance);
@@ -225,8 +229,13 @@ const sortTh = (key, label, left = false) => {
   return `<th class="sortable${left ? ' left' : ''}${on ? ' sorted' : ''}" data-sort="${key}" title="Sıralamak için tıklayın">${esc(label)}${on ? (dSort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
 };
 
+$('i-day').value = istanbulToday();
+$('i-day').addEventListener('change', () => idleLog().catch((e) => toast(e.message, 'error')));
+const idleLog = () => renderIdleLog($('i-table'), client, $('i-day').value || istanbulToday(), users.filter(teamFilter($('d-team').value)), teamName);
+
 async function renderDaily() {
   const day = istanbulToday();
+  idleLog().catch((e) => toast(e.message, 'error'));
   const uid = $('d-user').value;
   const teamSel = $('d-team').value;
   $('d-title').textContent = `${fmtLong(day)} — bugüne ait skorlar`;
@@ -581,6 +590,7 @@ const AUDIT_NAMES = {
   set_targets: 'Hedef kartı', set_maintenance: 'Bakım modu', set_mola_maintenance: 'Mola bakım modu', change_own_password: 'Yönetici şifresi', set_count: 'Adet düzeltme',
   delete_entry: 'Kayıt silme', set_team: 'Takım değişikliği', create_team_leader: 'Takım lideri ekleme', delete_team_leader: 'Takım lideri silme',
   create_contest: 'Yarışma oluşturma', cancel_contest: 'Yarışma iptali', upload_official: 'Resmi rapor yükleme', portal_plans: 'Mola planı yükleme', portal_plan_delete: 'Mola planı silme',
+  create_leader_login: 'Lider girişi açma', set_leader_password: 'Lider şifresi', delete_leader_login: 'Lider girişi kapatma', db_backup: 'Veritabanı yedeği', download_backup: 'Yedek indirme',
   mola_absence: 'Mola planı: izin/rapor', mola_replan: 'Mola planı: yeniden dengeleme',
 };
 const auditDetail = (a) => {
@@ -593,6 +603,8 @@ const auditDetail = (a) => {
   if (a.action === 'create_team_leader' || a.action === 'delete_team_leader') return d.name || '';
   if (a.action === 'create_contest' || a.action === 'cancel_contest') return d.message || '';
   if (a.action === 'mola_absence') return `${fmtShort(d.date)} · ${d.name} · ${d.reason}`;
+  if (a.action === 'db_backup') return `${fmtShort(d.day)} · ${d.auto ? 'otomatik' : 'elle'}`;
+  if (a.action === 'download_backup') return d.name || '';
   if (a.action === 'mola_replan') return fmtShort(d.date);
   if (a.action === 'upload_official') return `${d.filename || ''} · ${d.day_from ? fmtShort(d.day_from) : ''}–${d.day_to ? fmtShort(d.day_to) : ''} · ${d.matched ?? 0} uzman`;
   return d.username || '';
@@ -602,6 +614,7 @@ const ISTANBUL_OFFSET = '+03:00'; // Türkiye yıl boyu UTC+3
 const at = (day, time) => `${day}T${time}:00${ISTANBUL_OFFSET}`;
 const hm = (iso) => new Date(iso).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
 let lastQuery = null;
+let backupsLoaded = false;
 
 async function renderPanel() {
   $('tg-pp').value = Math.round(Number(settings.postpre_target) * 1000) / 10;
@@ -621,9 +634,13 @@ async function renderPanel() {
     || '<tr><td colspan="4" class="empty">Kullanıcı yok.</td></tr>'}</tbody>`;
 
   // Takım liderleri
-  $('t-table').innerHTML = `<thead><tr><th class="left">Takım lideri</th><th>Kullanıcı</th><th></th></tr></thead><tbody>${
-    teams.map((t) => `<tr><td class="left"><b>${esc(t.name)}</b></td><td class="num">${active.filter((u) => u.team_leader_id === t.id).length}</td><td style="text-align:right"><button class="btn sm danger" data-tdel="${t.id}">Sil</button></td></tr>`).join('')
-    || '<tr><td colspan="3" class="empty">Takım lideri yok.</td></tr>'}</tbody>`;
+  $('t-table').innerHTML = `<thead><tr><th class="left">Takım lideri</th><th>Kullanıcı</th><th class="left">Giriş adı</th><th></th></tr></thead><tbody>${
+    teams.map((t) => { const l = leaders.find((x) => x.team_leader_id === t.id); return `<tr><td class="left"><b>${esc(t.name)}</b></td><td class="num">${active.filter((u) => u.team_leader_id === t.id).length}</td><td class="left">${l ? esc(l.username) : '<span class="muted small">Yok</span>'}</td><td><div class="actions">${l
+      ? `<button class="btn sm" data-lpw="${l.id}" data-n="${esc(l.username)}">Şifre</button><button class="btn sm" data-lrm="${l.id}" data-n="${esc(l.username)}">Girişi kapat</button>`
+      : `<button class="btn sm" data-ladd="${t.id}">Giriş ver</button>`}<button class="btn sm danger" data-tdel="${t.id}">Sil</button></div></td></tr>`; }).join('')
+    || '<tr><td colspan="4" class="empty">Takım lideri yok.</td></tr>'}</tbody>`;
+
+  if (!backupsLoaded) { backupsLoaded = true; renderBackups().catch((e) => { $('b-state').textContent = e.message; }); }
 
   // Yarışmalar
   const contests = unwrap(await client.from('contests').select('id, message, target, prize, starts_at, ends_at, cancelled_at').order('starts_at', { ascending: false }).limit(30));
@@ -680,7 +697,7 @@ $('mola-maint').addEventListener('change', async (ev) => {
   if (!await modal({ title: on ? 'Mola bakım modunu aç' : 'Mola bakım modunu kapat', message: on ? 'Uzmanlar mola planını göremeyecek, WhatsApp grubuna yönlendirilecek. Devam edilsin mi?' : 'Uzmanlar mola planını yeniden görebilecek.', ok: on ? 'Aç' : 'Kapat', danger: on })) { ev.target.checked = !on; return; }
   try { await adminApi('set_mola_maintenance', { on }); toast(on ? 'Mola bakım modu açıldı' : 'Mola bakım modu kapatıldı', 'success'); } catch (e) { toast(e.message, 'error'); ev.target.checked = !on; }
   refresh();
-  checkIdle().catch(() => {});
+  idle.check();
 });
 $('nu-name').addEventListener('input', (e) => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ''); });
 $('nu-pass').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
@@ -720,12 +737,55 @@ $('u-table').addEventListener('click', async (ev) => {
   } catch (e) { toast(e.message, 'error'); }
   refresh();
 });
+async function leaderAction(d) {
+  const pin = (title) => modal({ title, message: '5 haneli rakam girin (12345 gibi kolay şifreler kabul edilmez).', input: { type: 'text', inputmode: 'numeric', maxlength: 5 }, ok: 'Kaydet' });
+  try {
+    if (d.ladd) {
+      const username = await modal({ title: `${teamName(d.ladd)} — giriş ver`, message: 'Takım lideri yalnızca kendi takımının skorlarını görür, müşteri numaralarını görmez. Kullanıcı adı (küçük harf, Türkçe karakter yok):', input: { type: 'text', maxlength: 40 }, ok: 'İleri' });
+      if (!username) return;
+      const password = await pin(`${username} — şifre`);
+      if (password === null) return;
+      await adminApi('create_leader_login', { team_leader_id: d.ladd, username, password });
+      toast('Takım lideri girişi açıldı', 'success');
+    } else if (d.lpw) {
+      const password = await pin(`${d.n} — yeni şifre`);
+      if (password === null) return;
+      await adminApi('set_leader_password', { id: d.lpw, password });
+      toast('Şifre değiştirildi', 'success');
+    } else {
+      if (!await modal({ title: 'Girişi kapat', message: `${d.n} artık giriş yapamayacak. Takımı değişmez.`, ok: 'Kapat', danger: true })) return;
+      await adminApi('delete_leader_login', { id: d.lrm });
+      toast('Giriş kapatıldı', 'success');
+    }
+  } catch (e) { toast(e.message, 'error'); }
+  refresh();
+}
+
+// Veritabanı yedekleri
+async function renderBackups() {
+  const { result: list } = await adminApi('list_backups');
+  const old = !list.length || Date.now() - Date.parse(list[0].at) > 36 * 3600_000;
+  $('b-state').innerHTML = `<span class="pill ${old ? 'red' : 'green'}">${list.length ? `Son yedek: ${fmtDateTime(list[0].at)}` : 'Henüz yedek yok'}</span>`;
+  $('b-table').innerHTML = `<tbody>${list.map((f) => `<tr><td class="left num">${fmtShort(f.name.slice(0, 10))}</td><td class="small muted">${fmtDateTime(f.at)}</td><td class="num small">${Math.max(1, Math.round(f.size / 1024)).toLocaleString('tr-TR')} KB</td><td style="text-align:right">${isSuper ? `<button class="btn sm" data-bk="${esc(f.name)}">İndir</button>` : ''}</td></tr>`).join('')}</tbody>`;
+}
+$('b-now').addEventListener('click', async () => {
+  $('b-now').disabled = true;
+  try { await adminApi('backup_now'); toast('Yedek alındı', 'success'); await renderBackups(); } catch (e) { toast(e.message, 'error'); } finally { $('b-now').disabled = false; }
+});
+$('b-table').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-bk]');
+  if (!b) return;
+  try { const { result } = await adminApi('download_backup', { name: b.dataset.bk }); location.href = result.url; } catch (e) { toast(e.message, 'error'); }
+});
+
 $('team-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   try { await adminApi('create_team_leader', { name: $('nt-name').value }); toast('Takım lideri eklendi', 'success'); ev.target.reset(); } catch (e) { toast(e.message, 'error'); }
   refresh();
 });
 $('t-table').addEventListener('click', async (ev) => {
+  const l = ev.target.closest('[data-ladd], [data-lpw], [data-lrm]');
+  if (l) { await leaderAction(l.dataset); return; }
   const b = ev.target.closest('[data-tdel]');
   if (!b) return;
   const name = teamName(b.dataset.tdel);
@@ -791,33 +851,7 @@ async function renderLogins() {
 }
 
 // ---------------------------------------------------------------- Kayıt girmeyenler uyarısı
-// Vardiyada olup molada olmayan ve 45 dk kayıt girmeyen uzmanlar (bugünkü mola planına göre, dakikada bir)
-const idleBox = document.createElement('aside');
-idleBox.className = 'idle-box hidden';
-idleBox.innerHTML = '<button type="button" class="idle-toggle" aria-expanded="false"></button><ul hidden></ul>';
-document.body.appendChild(idleBox);
-idleBox.querySelector('button').addEventListener('click', (ev) => {
-  const ul = idleBox.querySelector('ul');
-  ul.hidden = !ul.hidden;
-  ev.currentTarget.setAttribute('aria-expanded', String(!ul.hidden));
-});
-let idleKnown = null;
-async function checkIdle() {
-  if (document.hidden) return;
-  const { data } = await client.auth.getSession();
-  const res = await fetch('/api/mola/admin/idle', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
-  if (!res.ok) return;
-  const { list } = await res.json();
-  idleBox.classList.toggle('hidden', !list.length);
-  idleBox.querySelector('button').textContent = `⏰ ${list.length} kişi ${IDLE_LIMIT} dakikadır kayıt girmedi`;
-  idleBox.querySelector('ul').innerHTML = list.map((x) => `<li><b>${esc(x.name)}</b><span>${esc(teamName(x.team) || '—')}</span><em>${x.minutes} dk</em></li>`).join('');
-  const fresh = list.filter((x) => !idleKnown?.has(x.id));
-  if (fresh.length) toast(fresh.length > 3 || !idleKnown ? `${fresh.length} kişi ${IDLE_LIMIT} dakikadır kayıt girmedi` : `${fresh.map((x) => x.name).join(', ')} ${IDLE_LIMIT} dakikadır kayıt girmedi`, '', { ms: 8000 });
-  idleKnown = new Set(list.map((x) => x.id));
-}
-setInterval(() => checkIdle().catch(() => {}), 60_000);
-setTimeout(() => checkIdle().catch(() => {}), 3_000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle().catch(() => {}); });
+const idle = setupIdle({ client, team: (x) => teamName(x.team) });
 
 // ---------------------------------------------------------------- Sekmeler ve senkronizasyon
 const showMola = (v) => async () => {

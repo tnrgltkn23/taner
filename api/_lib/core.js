@@ -127,7 +127,7 @@ export function handler(methods, fn) {
 // ---------------------------------------------------------------------
 // Kimlik doğrulama
 // ---------------------------------------------------------------------
-const USER_COLS = 'id, username, role, active, auth_user_id, is_super';
+const USER_COLS = 'id, username, role, active, auth_user_id, is_super, team_leader_id';
 
 export async function getCaller(req) {
   const h = req.headers.authorization || '';

@@ -1,6 +1,6 @@
 // Mola planı: yönetici ekranındaki sekmeler ve uzmanın Molam sekmesi. Planlar mola_plans tablosunda.
 import { HttpError, adminClient, check, audit, requireAdmin, getCaller, getSettings } from './_lib/core.js';
-import { idleMinutes, IDLE_LIMIT } from '../public/js/coach.js';
+import { IDLE_LIMIT } from '../public/js/coach.js';
 
 const db = () => adminClient();
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
@@ -54,28 +54,17 @@ async function myPlan(req) {
 
 async function route(req, r, method, b, q) {
   if (r === 'my-plan' && method === 'GET') return [200, await myPlan(req)];
+  // Vardiyada olup molada olmayan ve IDLE_LIMIT dakikadır kayıt girmeyen uzmanlar (lider yalnızca kendi takımını görür)
+  if (r === 'admin/idle' && method === 'GET') {
+    const u = await getCaller(req);
+    if (u.role !== 'admin' && !(u.role === 'leader' && u.team_leader_id)) throw new HttpError(403, 'Bu ekran yöneticiler içindir');
+    const list = check(await db().rpc('idle_now'))
+      .filter((x) => x.minutes >= IDLE_LIMIT && (u.role === 'admin' || x.team_leader_id === u.team_leader_id))
+      .map((x) => ({ id: x.user_id, name: x.full_name, team: x.team_leader_id, minutes: x.minutes }));
+    return [200, { list: list.sort((x, y) => y.minutes - x.minutes) }];
+  }
   const me = await currentAdmin(req);
   if (!me) return [401, { error: 'Yönetici oturumu gerekli.' }];
-  // Vardiyada olup molada olmayan ve IDLE_LIMIT dakikadır kayıt girmeyen uzmanlar
-  if (r === 'admin/idle' && method === 'GET') {
-    const [settings, row, users] = await Promise.all([
-      getSettings(),
-      db().from('mola_plans').select('data').eq('date', today()).maybeSingle().then(check),
-      db().from('users').select('id, full_name, last_entry_at, team_leader_id').eq('role', 'expert').eq('active', true).not('full_name', 'is', null).then(check),
-    ]);
-    if (!row) return [200, { list: [] }];
-    const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number);
-    const now = h * 60 + m;
-    const byName = new Map(users.map((u) => [planKey(u.full_name), u]));
-    const list = row.data.employees.flatMap((e) => {
-      const u = byName.get(planKey(e.name));
-      if (!u) return [];
-      const last = u.last_entry_at ? now - Math.floor((Date.now() - Date.parse(u.last_entry_at)) / 60_000) : null;
-      const minutes = idleMinutes({ ...e, settings: row.data.settings }, now, last, !settings.mola_maintenance);
-      return minutes !== null && minutes >= IDLE_LIMIT ? [{ id: u.id, name: u.full_name, team: u.team_leader_id, minutes }] : [];
-    });
-    return [200, { list: list.sort((a, b) => b.minutes - a.minutes) }];
-  }
   // İzinli / raporlu işaretleme: kişi o günün planından çıkar (absent listesinde saatleriyle saklanır) ya da geri döner
   if (r === 'admin/absence' && method === 'POST') {
     if (!dateOK(b.date) || b.date < today()) return [400, { error: 'Geçmiş günün planı değiştirilemez.' }];

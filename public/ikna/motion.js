@@ -6,5 +6,3 @@ topic.addEventListener('change',()=>{if(!topic.value)return;const target=documen
 const progress=document.querySelector('.progress');
 function update(){const max=document.documentElement.scrollHeight-innerHeight;progress.style.width=(max>0?scrollY/max*100:0)+'%';}
 addEventListener('scroll',update,{passive:true});addEventListener('resize',update);update();
-async function checkMaintenance(){try{const response=await fetch('/api/state',{cache:'no-store'});const state=await response.json();if(state.maintenance?.enabled&&!state.isAdmin)location.reload();}catch{}}
-setInterval(checkMaintenance,30000);

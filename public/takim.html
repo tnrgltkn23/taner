@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Takım Lideri — Uzman Hedef Takip</title>
+  <link rel="icon" type="image/png" href="/img/favicon-64.png"><link rel="apple-touch-icon" href="/img/apple-touch-180.png">
+  <link rel="modulepreload" href="/js/common.js"><link rel="preload" href="/config.json" as="fetch" crossorigin><link rel="preload" href="/vendor/supabase.js" as="script">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="app">
+  <aside class="side">
+    <a class="side-logo" href="/takim"><img src="/img/taner-eren-logo.png" alt="Taner &amp; Eren" height="58"><span>Uzman<br>Hedef Takip</span></a>
+    <nav class="side-nav" id="nav" aria-label="Ana menü">
+      <button data-tab="home" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Takımım</button>
+      <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3 8M3 3v5h5"/></svg>Geçmiş Skorlar</button>
+      <button data-tab="alerts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4l3 2M5 3L2 6M22 6l-3-3M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/></svg>Uyarılar</button>
+    </nav>
+    <div class="side-foot">
+      <a class="side-link" href="/ikna/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a3 3 0 0 0-3-2H4zM20 4h-6a2 2 0 0 0-2 2v14a3 3 0 0 1 3-2h5z"/></svg>İkna Rehberi</a>
+      <button class="side-link" id="logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg>Çıkış</button>
+    </div>
+  </aside>
+
+  <div class="work">
+    <header class="work-head">
+      <h1 id="page-title">Takımım</h1><span class="pill gray" id="who"></span>
+      <span id="env" class="env-badge hidden"></span>
+      <span class="spacer"></span>
+      <button class="btn sm hidden" id="notify" type="button">Bildirimleri aç</button>
+    </header>
+
+  <main>
+    <section data-panel="home">
+      <div class="home-head">
+        <div>
+          <h1 id="k-title">Bugün</h1>
+          <p class="muted small" id="k-sub"></p>
+        </div>
+        <div class="seg" id="k-period" role="group" aria-label="Dönem">
+          <button type="button" data-p="today" class="active">Bugün</button>
+          <button type="button" data-p="month">Bu ay</button>
+        </div>
+      </div>
+
+      <div class="target-card">
+        <div class="title">Takım hedefi</div>
+        <div class="targets">
+          <div class="t-col"><div class="t"><span>Post Pre Take Rate</span><b id="k-tpp">—</b></div><div class="goal-line" id="k-tpp-c"></div></div>
+          <div class="t-col"><div class="t"><span>Savedesk Take Rate</span><b id="k-tsd">—</b></div><div class="goal-line" id="k-tsd-c"></div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h2>Uzmanlar</h2><span class="muted small" id="d-last"></span></div>
+        <div class="table-wrap"><table id="d-table"></table></div>
+        <p class="muted small" style="margin:10px 0 0">Başlıklara tıklayarak sıralayabilirsiniz.</p>
+      </div>
+    </section>
+
+    <section data-panel="history" class="hidden">
+      <div class="card">
+        <div class="card-head">
+          <div class="row">
+            <span class="label-navy">Kullanıcı Seçin:</span><select id="h-user"></select>
+            <input type="month" id="h-month" aria-label="Ay">
+          </div>
+        </div>
+        <div class="table-wrap"><table id="h-table"></table></div>
+      </div>
+    </section>
+
+    <section data-panel="alerts" class="hidden">
+      <div class="card">
+        <div class="card-head"><h2>45 dakika uyarıları</h2><input type="date" id="i-day" aria-label="Uyarı günü"></div>
+        <div class="table-wrap"><table id="i-table"></table></div>
+        <p class="muted small" style="margin:10px 0 0">Vardiyada olup molada olmayan uzmanların 45 dakikayı aşan kayıtsız dönemleri. Kayıtlar 90 gün saklanır.</p>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <script src="/vendor/supabase.js"></script>
+  <script type="module" src="/js/leader.js"></script>
+</body>
+</html>

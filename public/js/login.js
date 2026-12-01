@@ -1,4 +1,4 @@
-import { api, getClient, showEnvBadge } from './common.js';
+import { api, getClient, homeOf, showEnvBadge } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const msg = (t) => { $('msg').textContent = t || ''; };
@@ -13,7 +13,7 @@ if (new URLSearchParams(location.search).get('e') === 'oturum') msg('Oturumunuz 
     if (!data.session) return;
     const { data: id } = await client.rpc('current_user_id');
     const { data: u } = id ? await client.from('users').select('role').eq('id', id).maybeSingle() : { data: null };
-    if (u) return location.replace(u.role === 'admin' ? '/yonetici' : '/uzman');
+    if (u) return location.replace(homeOf(u.role));
     await client.auth.signOut({ scope: 'local' });
   } catch (e) { msg(e.message); }
 })();
@@ -42,7 +42,7 @@ async function finish(session, role) {
   const client = await getClient();
   const { error } = await client.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
   if (error) throw new Error(error.message);
-  location.replace(role === 'admin' ? '/yonetici' : '/uzman');
+  location.replace(homeOf(role));
 }
 
 $('user-form').addEventListener('submit', async (ev) => {
@@ -52,7 +52,7 @@ $('user-form').addEventListener('submit', async (ev) => {
   $('u-submit').disabled = true;
   try {
     const r = await api('/api/login/user', { username: $('u-name').value, password: $('u-pass').value });
-    await finish(r.session, 'expert');
+    await finish(r.session, r.user.role);
   } catch (e) {
     msg(e.message);
     $('u-pass').value = '';
