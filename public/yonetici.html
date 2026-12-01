@@ -8,40 +8,36 @@
   
   <link rel="modulepreload" href="/js/common.js"><link rel="preload" href="/config.json" as="fetch" crossorigin><link rel="preload" href="/vendor/supabase.js" as="script">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/app.css">
 </head>
-<body class="kpi-like">
-  <section class="hero-scene">
-    <header class="hero-nav">
-      <a class="hero-logo" href="/yonetici"><img src="/img/taner-eren-logo.png" alt="Taner &amp; Eren" height="72"></a>
+<body class="app">
+  <aside class="side">
+    <a class="side-logo" href="/yonetici"><img src="/img/taner-eren-logo.png" alt="Taner &amp; Eren" height="58"><span>Uzman<br>Hedef Takip</span></a>
+    <nav class="side-nav" id="nav" aria-label="Ana menü">
+      <button data-tab="home" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Ana Sayfa</button>
+      <button data-tab="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Günlük Skor</button>
+      <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3 8M3 3v5h5"/></svg>Geçmiş Skorlar</button>
+      <button data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 14l2 2 4-4"/></svg>Resmi Rapor</button>
+      <button data-tab="mola-live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg>Canlı Pano</button>
+      <button data-tab="mola-day-plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5"/></svg>Günün Planı</button>
+      <button data-tab="mola-week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M10 10v11M15 10v11"/></svg>Haftalık Plan</button>
+      <button data-tab="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Ayarlar</button>
+      <button data-tab="logins" id="tab-logins" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5zM9 12l2 2 4-4"/></svg>Giriş Kayıtları</button>
+    </nav>
+    <div class="side-foot">
+      <button class="side-link" id="logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg>Çıkış</button>
+    </div>
+  </aside>
+
+  <div class="work">
+    <header class="work-head">
+      <h1 id="page-title">Ana Sayfa</h1><span class="pill gray">Pusula CX</span>
       <span id="env" class="env-badge hidden"></span>
       <span class="spacer"></span>
       <span id="maint-badge" class="pill red hidden">BAKIM MODU AÇIK</span>
       <span id="mola-maint-badge" class="pill amber hidden">MOLA BAKIMDA</span>
       <span id="live" class="live"><span class="dot"></span><span class="txt">Bağlanıyor…</span></span>
-      <a class="hero-link active" href="/yonetici">Yönetici</a>
-      <button class="hero-link" id="logout" type="button">Çıkış</button>
     </header>
-    <div class="hero-text">
-      <h1>Ekibin skorları, tek yerde.</h1>
-      <p>Post Pre, Savedesk ve Take Rate sonuçlarını takip et, resmi raporla karşılaştır, hedefe ne kadar kaldığını gör.</p>
-    </div>
-    <img class="hero-mascot" src="/portal/mascot-right.webp" alt="" aria-hidden="true">
-  </section>
-
-  <div class="page-head">
-    <div class="page-title"><h1>Yönetici Paneli</h1><span class="pill gray">Pusula CX</span></div>
-    <nav class="pill-tabs" id="nav">
-      <button data-tab="home" class="active">Ana Sayfa</button>
-      <button data-tab="daily">Günlük Skor</button>
-      <button data-tab="history">Geçmiş Skorlar</button>
-      <button data-tab="report">Resmi Rapor</button>
-      <button data-tab="mola-live">Canlı Pano</button>
-      <button data-tab="mola-day-plan">Günün Planı</button>
-      <button data-tab="mola-week">Haftalık Plan</button>
-      <button data-tab="panel">Ayarlar</button>
-      <button data-tab="logins" id="tab-logins" class="hidden">Giriş Kayıtları</button>
-    </nav>
-  </div>
 
   <main>
     <!-- Ana sayfa: tüm uzmanların toplam oranları -->
@@ -239,6 +235,7 @@
       </div>
     </section>
   </main>
+  </div>
 
   <script src="/vendor/supabase.js"></script>
   <script type="module" src="/js/admin.js"></script>

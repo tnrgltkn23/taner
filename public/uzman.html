@@ -8,33 +8,29 @@
   
   <link rel="modulepreload" href="/js/common.js"><link rel="preload" href="/config.json" as="fetch" crossorigin><link rel="preload" href="/vendor/supabase.js" as="script">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/app.css">
 </head>
-<body class="kpi-like">
-  <section class="hero-scene">
-    <header class="hero-nav">
-      <a class="hero-logo" href="/uzman"><img src="/img/taner-eren-logo.png" alt="Taner &amp; Eren" height="72"></a>
+<body class="app">
+  <aside class="side">
+    <a class="side-logo" href="/uzman"><img src="/img/taner-eren-logo.png" alt="Taner &amp; Eren" height="58"><span>Uzman<br>Hedef Takip</span></a>
+    <nav class="side-nav" id="nav" aria-label="Ana menü">
+      <button data-tab="daily" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Günlük Skor</button>
+      <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3 8M3 3v5h5"/></svg>Geçmiş Skorlarım</button>
+      <button data-tab="mola"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2 2 0 0 1 0 5h-2M8 2v3M12 2v3"/></svg>Molam</button>
+    </nav>
+    <div class="side-foot">
+      <a class="side-link" href="/ikna/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a3 3 0 0 0-3-2H4zM20 4h-6a2 2 0 0 0-2 2v14a3 3 0 0 1 3-2h5z"/></svg>İkna Rehberi</a>
+      <button class="side-link" id="logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg>Çıkış</button>
+    </div>
+  </aside>
+
+  <div class="work">
+    <header class="work-head">
+      <h1 id="page-title">Günlük Skor</h1><span class="pill gray" id="who"></span>
       <span id="env" class="env-badge hidden"></span>
       <span class="spacer"></span>
       <span id="live" class="live"><span class="dot"></span><span class="txt">Bağlanıyor…</span></span>
-      <a class="hero-link" href="/ikna/">İkna Rehberi</a>
-      <a class="hero-link active" href="/uzman">Günlük Verilerim</a>
-      <button class="hero-link" id="logout" type="button">Çıkış</button>
     </header>
-    <div class="hero-text">
-      <h1>Her çağrı, hedefe bir adım.</h1>
-      <p>Post Pre ve Savedesk kayıtlarını anında gir, oranını takip et, resmi raporla farkını gör.</p>
-    </div>
-    <img class="hero-mascot" src="/portal/mascot-right.webp" alt="" aria-hidden="true">
-  </section>
-
-  <div class="page-head">
-    <div class="page-title"><h1>Günlük Verilerim</h1><span class="pill gray" id="who"></span></div>
-    <nav class="pill-tabs" id="nav">
-      <button data-tab="daily" class="active">Günlük Skor</button>
-      <button data-tab="history">Geçmiş Skorlarım</button>
-      <button data-tab="mola">Molam</button>
-    </nav>
-  </div>
 
   <main>
     <!-- Günlük skor -->
@@ -47,6 +43,12 @@
         </div>
       </div>
 
+      <div class="card gsm-bar">
+        <span class="label-navy">Gsm No:</span>
+        <input type="tel" id="gsm" inputmode="numeric" maxlength="10" placeholder="5XXXXXXXXX" autocomplete="off">
+        <span class="muted small" id="gsm-hint">Her adet için işlem yaptığınız GSM numarasını (10 hane) girip ilgili <b>Ekle</b> butonuna basın.</span>
+      </div>
+
       <div class="groups">
         <div class="card group">
           <h2>Post Pre</h2>
@@ -56,12 +58,6 @@
           <h2>Savedesk</h2>
           <div class="counters" id="g-sd"></div>
         </div>
-      </div>
-
-      <div class="card gsm-bar">
-        <span class="label-navy">Gsm No:</span>
-        <input type="tel" id="gsm" inputmode="numeric" maxlength="10" placeholder="5XXXXXXXXX" autocomplete="off">
-        <span class="muted small" id="gsm-hint">Her adet için işlem yaptığınız GSM numarasını (10 hane) girip ilgili <b>Ekle</b> butonuna basın.</span>
       </div>
     </section>
 
@@ -83,6 +79,7 @@
       </div>
     </section>
   </main>
+  </div>
 
   <div id="maint" class="maintenance hidden">
     <div><h1>Sistem bakımda</h1><p>Kısa bir süre sonra tekrar kullanılabilir olacak. Sayfa otomatik olarak açılacaktır.</p></div>

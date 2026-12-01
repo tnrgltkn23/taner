@@ -1,6 +1,6 @@
 import {
   requireSession, logout, unwrap, ITEMS, itemLabel, emptyTotals, rates, pct, rateClass, istanbulToday, fmtShort,
-  fmtLong, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig,
+  fmtLong, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig, meterHtml,
 } from './common.js';
 import { gsmInvalid } from './gsm.js';
 import { toTarget, idleMinutes, IDLE_LIMIT, REPEAT } from './coach.js';
@@ -44,6 +44,8 @@ function renderDaily() {
     box.className = `rate-box ${rateClass(val, target)}`;
     box.querySelector('.val').textContent = pct(val);
     const left = toTarget(totals[`${key}_ikna`], ITEMS.filter((i) => i.group === key).reduce((n, i) => n + totals[i.code], 0), target);
+    box.querySelector('.meter')?.remove();
+    box.querySelector('.val').insertAdjacentHTML('afterend', meterHtml(val, target));
     const g = box.querySelector('.goal') || box.appendChild(Object.assign(document.createElement('span'), { className: 'goal' }));
     g.textContent = !left ? '' : !left.ok ? (left.need === null ? 'Hedefin altında' : `Hedefe ${left.need} ikna kaldı`)
       : left.spare > 0 ? `Hedeftesin · ${left.spare} olumsuz payın var` : 'Hedeftesin · payın kalmadı';

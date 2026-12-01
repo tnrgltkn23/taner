@@ -43,3 +43,27 @@
 .replan-preview ul{list-style:none;margin:10px 0;padding:0;max-height:320px;overflow:auto}
 .replan-preview li{display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 0;border-top:1px solid #e7e1f3;font-size:14px}
 .replan-bar{display:flex;gap:10px}
+
+/* Gömülü mod: yönetici ekranının yeni görünümü */
+html.embed, .embed body.admin-page { background: #f4f3f8 !important; }
+.embed .admin-main, .embed #workspace { padding: 0 !important; margin: 0 !important; max-width: none !important; width: 100% !important; }
+.embed .admin-title { padding: 0 !important; margin: 0 0 12px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; min-height: 0 !important; display: flex !important; justify-content: flex-end; }
+.embed .admin-title > :not(.admin-date) { display: none !important; }
+.embed .admin-title .admin-date { flex-direction: row !important; align-items: center; gap: 12px; margin: 0 !important; padding: 6px 8px 6px 16px !important; border-radius: 14px !important; background: #fff !important; border: 1px solid #e6e3ef !important; }
+.embed .admin-page .admin-date input { padding: 6px 10px; min-height: 36px; border: 0 !important; width: auto; }
+.embed .admin-page .admin-status { background: #f1ebfe !important; color: #4b2a8f !important; border-radius: 12px !important; padding: 10px 16px !important; margin: 0 0 14px !important; }
+.embed .admin-page h2 { font-family: Inter, "Segoe UI", sans-serif !important; font-weight: 700 !important; letter-spacing: -.5px; }
+.embed .portal-device { padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; max-width: none !important; width: 100% !important; transform: none !important; }
+.embed .portal-device::before, .embed .portal-device::after, .embed .portal-device-screen::before, .embed .portal-device-screen::after, .embed .portal-device-bar { display: none !important; }
+.embed .portal-device-screen { background: transparent !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
+.embed .admin-device-content { padding: 0 !important; }
+.embed .admin-card { border-radius: 16px !important; border: 1px solid #e6e3ef !important; box-shadow: none !important; padding: 20px !important; }
+.embed .live-heading { background: #221a3d !important; color: #fff !important; border-radius: 16px !important; padding: 20px 24px !important; }
+.embed .live-heading :is(p, .live-big-clock, .panel-eyebrow) { color: #fff !important; }
+.embed .live-big-clock { font-size: 52px !important; }
+.embed .live-stats > div { border-radius: 14px; background: #fff; border-color: #e6e3ef; }
+.embed .search { background: #f7f6fb !important; border-radius: 12px !important; }
+.embed .admin-plan-table th, .embed .admin-plan-table td { padding-top: 12px !important; padding-bottom: 12px !important; }
+.embed .admin-plan-table thead th, .embed .admin-plan-table tbody th { background: #f7f6fb !important; }
+.embed #workspace, .embed main, .embed .admin-main { margin-top: 0 !important; padding-top: 0 !important; }
+.embed body { padding-top: 0 !important; margin-top: 0 !important; }

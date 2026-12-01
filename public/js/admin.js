@@ -1,6 +1,6 @@
 import {
   requireSession, logout, unwrap, api, ITEMS, itemLabel, emptyTotals, rates, pct, rateHtml, istanbulToday, fmtShort,
-  fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs,
+  fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, meterHtml,
 } from './common.js';
 import { gsmInvalid, gsmSimilar } from './gsm.js';
 import { toTarget, IDLE_LIMIT } from './coach.js';
@@ -187,7 +187,7 @@ async function renderHome() {
     const left = toTarget(general.cur[`${g}_ikna`], total, target);
     const note = !left ? 'Henüz kayıt yok' : !left.ok ? (left.need === null ? 'Hedefin altında' : `Hedefe ${left.need.toLocaleString('tr-TR')} ikna kaldı`)
       : left.spare > 0 ? `Hedefte · ${left.spare.toLocaleString('tr-TR')} olumsuz payı var` : 'Hedefte · payı kalmadı';
-    el.innerHTML = `<div class="goal-items">${list.map((i) => `<span>${esc(i.label)} <b>${general.cur[i.code].toLocaleString('tr-TR')}</b></span>`).join('')}<span>Toplam <b>${total.toLocaleString('tr-TR')}</b></span></div><div class="goal-note ${left ? (left.ok ? 'up' : 'down') : ''}">${note}</div>`;
+    el.innerHTML = `${meterHtml(general.r[g], target)}<div class="goal-note ${left ? (left.ok ? 'up' : 'down') : ''}">${note}</div><div class="goal-items">${list.map((i) => `<span>${esc(i.label)} <b>${general.cur[i.code].toLocaleString('tr-TR')}</b></span>`).join('')}<span>Toplam <b>${total.toLocaleString('tr-TR')}</b></span></div>`;
   }
 
   // Takım lideri bazlı
