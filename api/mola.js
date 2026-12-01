@@ -58,8 +58,8 @@ async function route(req, r, method, b, q) {
   if (!me) return [401, { error: 'Yönetici oturumu gerekli.' }];
   // Vardiyada olup molada olmayan ve IDLE_LIMIT dakikadır kayıt girmeyen uzmanlar
   if (r === 'admin/idle' && method === 'GET') {
-    if ((await getSettings()).mola_maintenance) return [200, { list: [] }];
-    const [row, users] = await Promise.all([
+    const [settings, row, users] = await Promise.all([
+      getSettings(),
       db().from('mola_plans').select('data').eq('date', today()).maybeSingle().then(check),
       db().from('users').select('id, full_name, last_entry_at, team_leader_id').eq('role', 'expert').eq('active', true).not('full_name', 'is', null).then(check),
     ]);
@@ -71,7 +71,7 @@ async function route(req, r, method, b, q) {
       const u = byName.get(planKey(e.name));
       if (!u) return [];
       const last = u.last_entry_at ? now - Math.floor((Date.now() - Date.parse(u.last_entry_at)) / 60_000) : null;
-      const minutes = idleMinutes({ ...e, settings: row.data.settings }, now, last);
+      const minutes = idleMinutes({ ...e, settings: row.data.settings }, now, last, !settings.mola_maintenance);
       return minutes !== null && minutes >= IDLE_LIMIT ? [{ id: u.id, name: u.full_name, team: u.team_leader_id, minutes }] : [];
     });
     return [200, { list: list.sort((a, b) => b.minutes - a.minutes) }];

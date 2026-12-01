@@ -817,6 +817,7 @@ async function checkIdle() {
 }
 setInterval(() => checkIdle().catch(() => {}), 60_000);
 setTimeout(() => checkIdle().catch(() => {}), 3_000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle().catch(() => {}); });
 
 // ---------------------------------------------------------------- Sekmeler ve senkronizasyon
 const showMola = (v) => async () => {
