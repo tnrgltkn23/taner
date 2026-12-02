@@ -3,6 +3,7 @@ import {
   fmtLong, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig, meterHtml,
 } from './common.js';
 import { gsmInvalid } from './gsm.js';
+import { setupScorecard } from './scorecard.js';
 import { toTarget, idleMinutes, IDLE_LIMIT, REPEAT } from './coach.js';
 
 const $ = (id) => document.getElementById(id);
@@ -302,12 +303,15 @@ async function loadContests() {
   }
 }
 
+// ---------------------------------------------------------------- Karnem (yalnızca kendi satırı; sunucu da yalnızca kendini döndürür)
+const scorecard = setupScorecard({ client, root: $('sc-root'), users: () => [{ id: user.id, username: user.username, active: true }], targets: () => ({ pp: Number(settings.postpre_target), sd: Number(settings.savedesk_target) }), withOfficial: false });
+
 // ---------------------------------------------------------------- Sekmeler ve senkronizasyon
 setupTabs($('nav'), (t) => { tab = t; refresh(); });
 const refresh = debounce(async () => {
   try {
     await loadSettings();
-    if (tab === 'daily') await loadDaily(); else if (tab === 'mola') await loadMola(); else await loadHistory();
+    if (tab === 'daily') await loadDaily(); else if (tab === 'mola') await loadMola(); else if (tab === 'scorecard') await scorecard.render(); else await loadHistory();
   } catch (e) { toast(e.message, 'error'); }
 }, 200);
 

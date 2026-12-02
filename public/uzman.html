@@ -16,6 +16,7 @@
     <nav class="side-nav" id="nav" aria-label="Ana menü">
       <button data-tab="daily" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Günlük Skor</button>
       <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3 8M3 3v5h5"/></svg>Geçmiş Skorlarım</button>
+      <button data-tab="scorecard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>Karnem</button>
       <button data-tab="mola"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2 2 0 0 1 0 5h-2M8 2v3M12 2v3"/></svg>Molam</button>
     </nav>
     <div class="side-foot">
@@ -68,6 +69,8 @@
         <div id="m-body"></div>
       </div>
     </section>
+
+    <section data-panel="scorecard" class="hidden"><div id="sc-root"></div></section>
 
     <section data-panel="history" class="hidden">
       <div class="card">
