@@ -16,15 +16,15 @@ const MON = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'E
 const dm = (s) => `${Number(s.slice(8))} ${MON[Number(s.slice(5, 7)) - 1]}`;
 
 // Dönem: hafta (Pzt–Paz, gün dilimleri) veya ay (hafta dilimleri). Önceki dönem aynı gün sayısıyla kıyaslanır.
-function range(mode, anchor) {
-  const today = istanbulToday();
+function range(mode, anchor, cap) {
+  const today = cap || istanbulToday();
   if (mode === 'week') {
-    const from = monday(anchor || today); const end = add(from, 6); const to = minS(end, today);
+    const from = monday(anchor || istanbulToday()); const end = add(from, 6); const to = minS(end, today);
     const buckets = Array.from({ length: 7 }, (_, i) => add(from, i)).filter((d) => d <= to);
     const n = buckets.length;
     return { from, to, bucket: 'day', buckets, label: (b) => `${DAYS[(D(b).getUTCDay() + 6) % 7]} ${dm(b)}`, title: `${dm(from)} – ${dm(end)} haftası`, pFrom: add(from, -7), pTo: add(from, -7 + n - 1), pName: 'önceki hafta' };
   }
-  const ym = (anchor || today).slice(0, 7);
+  const ym = (anchor || istanbulToday()).slice(0, 7);
   const { from, to: end, days } = monthRange(ym);
   const to = minS(end, today);
   const buckets = [];
@@ -65,12 +65,13 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       </div>
       <div class="kpis sc-kpis"></div>
       <div class="table-wrap" style="margin-top:16px"><table class="sc-table"></table></div>
-      <p class="muted small" style="margin:10px 0 0">Gidişat çizgisi: <b style="color:var(--hot)">Post Pre</b> ve <b>Savedesk</b> oranının <span class="sc-unit"></span> seyri. Puan farkları hedefe ve önceki dönemin aynı gün sayısına göredir. Başlıklara tıklayarak sıralayabilirsiniz.</p>
+      <p class="muted small" style="margin:10px 0 0">Gidişat çizgisi: <b style="color:var(--hot)">Post Pre</b> ve <b>Savedesk</b> oranının <span class="sc-unit"></span> seyri. Tüm adetler ve oranlar <b>resmi rapora</b> göredir; dönem, resmi raporu yüklenmiş son güne kadar hesaplanır. Puan farkları hedefe ve önceki dönemin aynı gün sayısına göredir. Başlıklara tıklayarak sıralayabilirsiniz.</p>
     </div>`;
   const q = (c) => root.querySelector(c);
   let mode = 'week';
   let sort = { key: 'name', dir: 1 };
   let last = null;
+  let anchorSet = false;
   q('.sc-day').value = istanbulToday();
   q('.sc-month').value = istanbulToday().slice(0, 7);
   const rerender = () => render().catch((e) => toast(e.message, 'error'));
@@ -100,7 +101,24 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       sel.innerHTML = `<option value="">Tümü</option>${teams().map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}<option value="none">(Takımı yok)</option>`;
       sel.value = [...sel.options].some((o) => o.value === cur) ? cur : '';
     }
-    const r = range(mode, mode === 'week' ? q('.sc-day').value : q('.sc-month').value);
+    const days = (a) => (a || []).map((x) => (typeof x === 'string' ? x : Object.values(x)[0])).sort();
+    if (!anchorSet) {
+      anchorSet = true;
+      const lastDay = days(unwrap(await client.rpc('official_days', { p_from: add(istanbulToday(), -62), p_to: istanbulToday() }))).pop();
+      if (lastDay) { q('.sc-day').value = lastDay; q('.sc-month').value = lastDay.slice(0, 7); }
+    }
+    const anchor = mode === 'week' ? q('.sc-day').value : q('.sc-month').value;
+    const r0 = range(mode, anchor);
+    const od = days(unwrap(await client.rpc('official_days', { p_from: r0.from, p_to: r0.to })));
+    if (!od.length) {
+      last = null;
+      q('.sc-sub').textContent = `${r0.title} · Bu dönem için resmi rapor yüklenmemiş`;
+      q('.sc-kpis').innerHTML = '';
+      q('.sc-table').innerHTML = '<tbody><tr><td class="empty">Bu dönem için resmi rapor yok. Resmi Rapor sekmesinden yüklendikten sonra karne çıkar.</td></tr></tbody>';
+      return;
+    }
+    const r = range(mode, anchor, od[od.length - 1]);
+    r.official = od.length;
     root.querySelector('.sc-unit').textContent = mode === 'week' ? 'günlük' : 'haftalık';
     const [cur, prev, off] = await Promise.all([
       client.rpc('scorecard', { p_from: r.from, p_to: r.to, p_bucket: r.bucket }).then(unwrap),
@@ -133,7 +151,7 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       const uyum = withOfficial && offDays ? agreement(p.site, p.off) : null;
       const notes = [];
       const calls = callsOf(p.t);
-      if (!calls) notes.push(['gray', 'Kayıt yok']);
+      if (!calls) notes.push(['gray', 'Resmi raporda kaydı yok']);
       for (const [k, name] of [['pp', 'Post Pre'], ['sd', 'Savedesk']]) {
         const d = pts(rt[k], T[k]);
         if (d !== null && d < 0) notes.push(['red', `${name} hedef ${fmtPts(d)}`]);
@@ -143,7 +161,7 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
         if (s.length >= 2 && pts(s[s.length - 1][k], s[0][k]) <= -5) notes.push(['amber', `${name} düşüşte`]);
       }
       if (p.alerts >= alertLimit) notes.push(['amber', `${p.alerts} kez 45 dk uyarısı`]);
-      if (uyum !== null && uyum < 0.9) notes.push(['red', `Resmi uyum %${Math.round(uyum * 100)}`]);
+      if (uyum !== null && uyum < 0.9) notes.push(['red', `Site kaydı uyumu %${Math.round(uyum * 100)}`]);
       if (calls && !notes.length) notes.push(['green', 'Hedefte']);
       return { ...p, rt, rp, series, uyum, notes, calls };
     });
@@ -159,15 +177,15 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
     q('.sc-kpis').innerHTML = [
       kpi('Post Pre Take Rate', pct(ra.pp), ra.pp === null ? '' : ra.pp >= T.pp ? 'ok' : 'low', dl(ra.pp, rpa.pp), `Hedef ${pct(T.pp)}`),
       kpi('Savedesk Take Rate', pct(ra.sd), ra.sd === null ? '' : ra.sd >= T.sd ? 'ok' : 'low', dl(ra.sd, rpa.sd), `Hedef ${pct(T.sd)}`),
-      kpi('Toplam İkna', iknaOf(all).toLocaleString('tr-TR'), '', '', `${list.filter((x) => x.calls).length} / ${list.length} uzman kayıt girdi`),
+      kpi('Toplam İkna', iknaOf(all).toLocaleString('tr-TR'), '', '', `${list.filter((x) => x.calls).length} / ${list.length} uzman resmi raporda`),
       kpi('45 dk uyarısı', alerts.toLocaleString('tr-TR'), '', '', `Hedefin altında: ${list.filter((x) => x.notes.some((n) => n[0] === 'red' && n[1].includes('hedef'))).length} uzman`),
     ].join('');
-    q('.sc-sub').textContent = `${r.title} · ${fmtShort(r.from)} – ${fmtShort(r.to)} · Kıyas: ${fmtShort(r.pFrom)} – ${fmtShort(r.pTo)}${withOfficial ? ` · Resmi raporu olan ${offDays} gün` : ''}`;
+    q('.sc-sub').textContent = `${r.title} · ${fmtShort(r.from)} – ${fmtShort(r.to)} · Kıyas: ${fmtShort(r.pFrom)} – ${fmtShort(r.pTo)} · Resmi raporu olan ${r.official} gün`;
 
     const th = (key, label, left) => `<th class="sortable${left ? ' left' : ''}${sort.key === key ? ' sorted' : ''}" data-sort="${key}">${esc(label)}${sort.key === key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
     const rateTd = (v, t) => `<td><span class="rate ${v === null ? '' : v >= t ? 'ok' : 'low'}">${pct(v)}</span></td>`;
     const dTd = (a, b) => { const d = pts(a, b); return `<td class="num small"><span class="delta ${d === null ? '' : d >= 0 ? 'up' : 'down'}">${fmtPts(d)}</span></td>`; };
-    q('.sc-table').innerHTML = `<thead><tr>${th('name', 'Kullanıcı', true)}${teams ? '<th class="left">Takım lideri</th>' : ''}${th('calls', 'Kayıt')}${th('pp', 'Post Pre %')}${th('dpp', 'PP değişim')}${th('sd', 'Savedesk %')}${th('dsd', 'SD değişim')}${th('ikna', 'Total İkna')}<th>Gidişat</th>${th('alerts', '45 dk uyarı')}${withOfficial ? th('uyum', 'Resmi uyum') : ''}<th class="left">Değerlendirme</th></tr></thead><tbody>${
+    q('.sc-table').innerHTML = `<thead><tr>${th('name', 'Kullanıcı', true)}${teams ? '<th class="left">Takım lideri</th>' : ''}${th('calls', 'Görüşme')}${th('pp', 'Post Pre %')}${th('dpp', 'PP değişim')}${th('sd', 'Savedesk %')}${th('dsd', 'SD değişim')}${th('ikna', 'Total İkna')}<th>Gidişat</th>${th('alerts', '45 dk uyarı')}${withOfficial ? th('uyum', 'Site uyumu') : ''}<th class="left">Değerlendirme</th></tr></thead><tbody>${
       list.map((x) => `<tr><td class="left"><b>${esc(x.u.username)}</b>${x.u.active ? '' : ' <span class="muted small">(silinmiş)</span>'}</td>${teams ? `<td class="left small">${esc(teamName(x.u.team_leader_id) || '—')}</td>` : ''}<td class="num">${x.calls.toLocaleString('tr-TR')}</td>${rateTd(x.rt.pp, T.pp)}${dTd(x.rt.pp, x.rp.pp)}${rateTd(x.rt.sd, T.sd)}${dTd(x.rt.sd, x.rp.sd)}<td class="num"><b>${iknaOf(x.t)}</b></td><td>${spark(x.series, T)}</td><td class="num">${x.alerts || '—'}</td>${withOfficial ? `<td>${x.uyum === null ? '<span class="muted">—</span>' : `<span class="rate ${x.uyum >= 0.9 ? 'ok' : 'low'}">%${Math.round(x.uyum * 100)}</span>`}</td>` : ''}<td class="left">${x.notes.map(([c, t]) => `<span class="pill ${c}">${esc(t)}</span>`).join(' ')}</td></tr>`).join('')
       || `<tr><td colspan="12" class="empty">Bu dönemde uzman yok.</td></tr>`}</tbody>`;
     last = { r, list, T, ra, rpa, all, alerts, offDays, team };
@@ -198,16 +216,16 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       const p1 = (v) => (v === null ? null : Math.round(v * 1000) / 1000);
       const teamLabel = !teams ? '' : !team ? 'Tümü' : team === 'none' ? 'Takımı yok' : teamName(team);
 
-      const head = ['Kullanıcı', ...(teams ? ['Takım lideri'] : []), 'Kayıt', ...ITEMS.map((i) => i.label), 'Post Pre %', 'PP değişim (puan)', 'Savedesk %', 'SD değişim (puan)', 'Total İkna',
-        ...r.buckets.flatMap((b) => [`PP · ${r.label(b)}`, `SD · ${r.label(b)}`]), '45 dk uyarı', ...(withOfficial ? ['Resmi uyum'] : []), 'Değerlendirme'];
+      const head = ['Kullanıcı', ...(teams ? ['Takım lideri'] : []), 'Görüşme', ...ITEMS.map((i) => i.label), 'Post Pre %', 'PP değişim (puan)', 'Savedesk %', 'SD değişim (puan)', 'Total İkna',
+        ...r.buckets.flatMap((b) => [`PP · ${r.label(b)}`, `SD · ${r.label(b)}`]), '45 dk uyarı', ...(withOfficial ? ['Site uyumu'] : []), 'Değerlendirme'];
       const wb = new ExcelJS.Workbook();
       wb.creator = 'Uzman Hedef Takip';
       const ws = wb.addWorksheet('Karne', { views: [{ state: 'frozen', ySplit: 3, xSplit: 1 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
       ws.columns = head.map((h, i) => ({ width: i === 0 ? 22 : i === head.length - 1 ? 60 : h.startsWith('PP ·') || h.startsWith('SD ·') ? 12 : 12 }));
       ws.mergeCells(1, 1, 1, Math.min(head.length, 12));
-      Object.assign(ws.getCell(1, 1), { value: `Karne — ${r.title}`, font: { bold: true, size: 15, color: { argb: C.navy } } });
+      Object.assign(ws.getCell(1, 1), { value: `Karne (resmi rapor) — ${r.title}`, font: { bold: true, size: 15, color: { argb: C.navy } } });
       ws.mergeCells(2, 1, 2, Math.min(head.length, 12));
-      Object.assign(ws.getCell(2, 1), { value: `${fmtShort(r.from)} – ${fmtShort(r.to)} · Kıyas: ${fmtShort(r.pFrom)} – ${fmtShort(r.pTo)}${teams ? ` · Takım lideri: ${teamLabel}` : ''} · Hedef: Post Pre %${(T.pp * 100).toLocaleString('tr-TR')}, Savedesk %${(T.sd * 100).toLocaleString('tr-TR')} · Oluşturulma: ${fmtDateTime(new Date().toISOString())}`, font: { size: 10, color: { argb: C.muted } } });
+      Object.assign(ws.getCell(2, 1), { value: `Kaynak: resmi rapor (${r.official} gün) · ${fmtShort(r.from)} – ${fmtShort(r.to)} · Kıyas: ${fmtShort(r.pFrom)} – ${fmtShort(r.pTo)}${teams ? ` · Takım lideri: ${teamLabel}` : ''} · Hedef: Post Pre %${(T.pp * 100).toLocaleString('tr-TR')}, Savedesk %${(T.sd * 100).toLocaleString('tr-TR')} · Oluşturulma: ${fmtDateTime(new Date().toISOString())}`, font: { size: 10, color: { argb: C.muted } } });
       const hr = ws.getRow(3);
       head.forEach((h, i) => Object.assign(hr.getCell(i + 1), { value: h, font: { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 }, fill: fill(C.navy), border: box, alignment: { horizontal: i === 0 || i === head.length - 1 ? 'left' : 'center', vertical: 'middle', wrapText: true } }));
       hr.height = 32;
@@ -221,11 +239,11 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
           const h = head[k - 1];
           c.border = box;
           c.alignment = { vertical: 'middle', horizontal: k === 1 || k === head.length ? 'left' : 'center', wrapText: k === head.length };
-          if (h.includes('%') || h.startsWith('PP ·') || h.startsWith('SD ·') || h === 'Resmi uyum') c.numFmt = '0.0%';
+          if (h.includes('%') || h.startsWith('PP ·') || h.startsWith('SD ·') || h === 'Site uyumu') c.numFmt = '0.0%';
           if (h.includes('değişim')) { c.numFmt = '+0.0;-0.0;0.0'; if (typeof c.value === 'number') c.font = { color: { argb: c.value >= 0 ? C.ok : C.red }, bold: true }; }
           const tgt = h === 'Post Pre %' || h.startsWith('PP ·') ? T.pp : h === 'Savedesk %' || h.startsWith('SD ·') ? T.sd : null;
           if (tgt !== null && typeof c.value === 'number') c.fill = fill(c.value >= tgt ? C.okSoft : C.redSoft);
-          if (h === 'Resmi uyum' && typeof c.value === 'number' && c.value < 0.9) c.fill = fill(C.redSoft);
+          if (h === 'Site uyumu' && typeof c.value === 'number' && c.value < 0.9) c.fill = fill(C.redSoft);
           if (total) { c.font = { ...(c.font || {}), bold: true }; if (!c.fill) c.fill = fill(C.brandSoft); }
         });
         row.getCell(1).font = { bold: true, color: { argb: C.navy } };
