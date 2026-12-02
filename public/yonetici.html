@@ -195,13 +195,17 @@
               <label class="field">Bitiş<input type="time" id="c-end" required></label>
             </div>
             <div class="row">
-              <label class="field">Hedef ikna<input type="number" id="c-target" min="1" max="10000" step="1" style="width:110px" required></label>
+              <label class="field">Post Pre ikna<input type="number" id="c-pp" min="1" max="10000" step="1" style="width:110px" placeholder="—"></label>
+              <label class="field">Savedesk ikna<input type="number" id="c-sd" min="1" max="10000" step="1" style="width:110px" placeholder="—"></label>
+              <label class="field">Total ikna<input type="number" id="c-target" min="1" max="10000" step="1" style="width:110px" placeholder="—"></label>
+            </div>
+            <div class="row">
               <label class="field" style="flex:1">Ödül<input type="text" id="c-prize" maxlength="120" placeholder="ör. 1 saat erken çıkış" required></label>
             </div>
             <p class="muted small" id="c-preview" style="margin:0"></p>
             <button class="btn green" type="submit">Yarışmayı yayınla</button>
           </form>
-          <p class="muted small" style="margin:10px 0 0">Başlangıç saatinde uzmanların ekranında 10 saniyelik bir duyuru çıkar. İkna = 484 İkna + 16234 İkna.</p>
+          <p class="muted small" style="margin:10px 0 0">Başlangıç saatinde uzmanların ekranında 10 saniyelik bir duyuru çıkar. Hedeflerden en az birini girin; girilen tüm hedeflere ulaşan kazanır. Total ikna = 484 İkna + 16234 İkna.</p>
         </div>
       </div>
 

@@ -647,7 +647,7 @@ async function renderPanel() {
   if (!backupsLoaded) { backupsLoaded = true; renderBackups().catch((e) => { $('b-state').textContent = e.message; }); }
 
   // Yarışmalar
-  const contests = unwrap(await client.from('contests').select('id, message, target, prize, starts_at, ends_at, cancelled_at').order('starts_at', { ascending: false }).limit(30));
+  const contests = unwrap(await client.from('contests').select('id, message, target, pp_target, sd_target, prize, starts_at, ends_at, cancelled_at').order('starts_at', { ascending: false }).limit(30));
   const now = Date.now();
   const state = (c) => (c.cancelled_at ? ['İptal', 'gray'] : now < Date.parse(c.starts_at) ? ['Bekliyor', 'amber'] : now < Date.parse(c.ends_at) ? ['Devam ediyor', 'green'] : ['Bitti', 'gray']);
   $('c-table').innerHTML = `<thead><tr><th class="left">Tarih / saat</th><th class="left">Duyuru</th><th>Durum</th><th></th></tr></thead><tbody>${
@@ -655,7 +655,7 @@ async function renderPanel() {
       const [label, color] = state(c);
       const dayIso = new Date(c.starts_at).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
       return `<tr><td class="left num small">${fmtShort(dayIso)} ${hm(c.starts_at)}–${hm(c.ends_at)}</td><td class="left small">${esc(c.message)}</td><td><span class="pill ${color}">${label}</span></td>
-        <td class="row" style="justify-content:flex-end"><button class="btn sm" data-cq="${c.id}" data-day="${dayIso}" data-from="${hm(c.starts_at)}" data-to="${hm(c.ends_at)}">Sorgula</button>${label === 'Bekliyor' || label === 'Devam ediyor' ? `<button class="btn sm danger" data-cx="${c.id}">İptal</button>` : ''}</td></tr>`;
+        <td class="row" style="justify-content:flex-end"><button class="btn sm" data-cq="${c.id}" data-day="${dayIso}" data-from="${hm(c.starts_at)}" data-to="${hm(c.ends_at)}" data-goal="${esc(JSON.stringify({ pp: c.pp_target, sd: c.sd_target, total: c.target }))}">Sorgula</button>${label === 'Bekliyor' || label === 'Devam ediyor' ? `<button class="btn sm danger" data-cx="${c.id}">İptal</button>` : ''}</td></tr>`;
     }).join('') || '<tr><td colspan="4" class="empty">Henüz yarışma yok.</td></tr>'}</tbody>`;
 
   if (lastQuery) await runQuery(lastQuery, false);
@@ -673,10 +673,14 @@ async function runQuery(q, scroll = true) {
   const list = rows.map((r) => ({ ...r, u: users.find((x) => x.id === r.user_id), total: Number(r.pp_ikna) + Number(r.sd_ikna) }))
     .filter((r) => r.u && keep(r.u))
     .sort((a, b) => b.total - a.total || a.u.username.localeCompare(b.u.username, 'tr'));
-  $('q-table').innerHTML = `<thead><tr><th>#</th><th class="left">Kullanıcı</th><th class="left">Takım lideri</th><th>484 İkna</th><th>16234 İkna</th><th>Toplam İkna</th></tr></thead><tbody>${
-    list.map((r, i) => `<tr><td class="num">${i + 1}</td><td class="left"><b>${esc(r.u.username)}</b></td><td class="left small">${esc(teamName(r.u.team_leader_id) || '—')}</td><td class="num">${r.pp_ikna}</td><td class="num">${r.sd_ikna}</td><td class="num"><b>${r.total}</b></td></tr>`).join('')
-    || '<tr><td colspan="6" class="empty">Bu aralıkta ikna girilmemiş.</td></tr>'}</tbody>
-    <tfoot><tr><td colspan="6" class="left small muted">${fmtShort(q.day)} ${q.from}–${q.to}${q.team ? ` · ${esc(q.team === NO_TEAM ? 'Takımı yok' : teamName(q.team))}` : ''} · ${list.length} kullanıcı</td></tr></tfoot>`;
+  const g = q.goal;
+  const won = (r) => (g.pp == null || Number(r.pp_ikna) >= g.pp) && (g.sd == null || Number(r.sd_ikna) >= g.sd) && (g.total == null || r.total >= g.total);
+  const cols = g ? 7 : 6;
+  const winners = g ? list.filter(won).length : 0;
+  $('q-table').innerHTML = `<thead><tr><th>#</th><th class="left">Kullanıcı</th><th class="left">Takım lideri</th><th>484 İkna</th><th>16234 İkna</th><th>Toplam İkna</th>${g ? '<th>Hedef</th>' : ''}</tr></thead><tbody>${
+    list.map((r, i) => `<tr><td class="num">${i + 1}</td><td class="left"><b>${esc(r.u.username)}</b></td><td class="left small">${esc(teamName(r.u.team_leader_id) || '—')}</td><td class="num">${r.pp_ikna}</td><td class="num">${r.sd_ikna}</td><td class="num"><b>${r.total}</b></td>${g ? `<td>${won(r) ? '<span class="pill green">Kazandı</span>' : '<span class="pill gray">—</span>'}</td>` : ''}</tr>`).join('')
+    || `<tr><td colspan="${cols}" class="empty">Bu aralıkta ikna girilmemiş.</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="${cols}" class="left small muted">${fmtShort(q.day)} ${q.from}–${q.to}${q.team ? ` · ${esc(q.team === NO_TEAM ? 'Takımı yok' : teamName(q.team))}` : ''} · ${list.length} kullanıcı${g ? ` · Hedef: ${esc(contestGoal(g.pp ?? null, g.sd ?? null, g.total ?? null))} · ${winners} kazanan` : ''}</td></tr></tfoot>`;
   if (scroll) $('q-table').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 $('q-day').value = istanbulToday();
@@ -800,20 +804,31 @@ $('t-table').addEventListener('click', async (ev) => {
 
 // Mini yarışma
 $('c-day').value = istanbulToday();
+const goalNum = (id) => { const v = $(id).value.trim(); return v === '' ? null : Number(v); };
+function contestGoal(pp, sd, total) {
+  const parts = [];
+  if (pp !== null) parts.push(`484 İkna'da ${pp}`);
+  if (sd !== null) parts.push(`16234 İkna'da ${sd}`);
+  if (total !== null) parts.push(`toplam ${total} ikna (484 İkna + 16234 İkna)`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ve ${parts.at(-1)}` : parts[0];
+}
 function contestPreview() {
-  const s = $('c-start').value; const e = $('c-end').value; const t = $('c-target').value; const p = $('c-prize').value.trim();
-  $('c-preview').textContent = s && e && t && p
-    ? `Uzmanlara görünecek duyuru: "${fmtShort($('c-day').value)} ${s}–${e} arasında toplam ${t} ikna (484 İkna + 16234 İkna) yapana ${p} verilecektir."`
+  const s = $('c-start').value; const e = $('c-end').value; const p = $('c-prize').value.trim();
+  const pp = goalNum('c-pp'); const sd = goalNum('c-sd'); const t = goalNum('c-target');
+  $('c-preview').textContent = s && e && p && (pp ?? sd ?? t) !== null
+    ? `Uzmanlara görünecek duyuru: "${fmtShort($('c-day').value)} ${s}–${e} arasında ${contestGoal(pp, sd, t)} yapana ${p} verilecektir."`
     : '';
 }
-['c-day', 'c-start', 'c-end', 'c-target', 'c-prize'].forEach((id) => $(id).addEventListener('input', contestPreview));
+['c-day', 'c-start', 'c-end', 'c-pp', 'c-sd', 'c-target', 'c-prize'].forEach((id) => $(id).addEventListener('input', contestPreview));
 $('contest-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const day = $('c-day').value;
+  const pp = goalNum('c-pp'); const sd = goalNum('c-sd'); const target = goalNum('c-target');
+  if ((pp ?? sd ?? target) === null) return toast('En az bir hedef girin (Post Pre, Savedesk veya Total ikna)', 'error');
   try {
     await adminApi('create_contest', {
       starts_at: at(day, $('c-start').value), ends_at: at(day, $('c-end').value),
-      target: Number($('c-target').value), prize: $('c-prize').value,
+      pp_target: pp, sd_target: sd, target, prize: $('c-prize').value,
     });
     toast('Yarışma yayınlandı', 'success');
     ev.target.reset(); $('c-day').value = istanbulToday(); contestPreview();
@@ -825,7 +840,7 @@ $('c-table').addEventListener('click', async (ev) => {
   const x = ev.target.closest('[data-cx]');
   if (q) {
     $('q-day').value = q.dataset.day; $('q-start').value = q.dataset.from; $('q-end').value = q.dataset.to; $('q-team').value = '';
-    runQuery({ day: q.dataset.day, from: q.dataset.from, to: q.dataset.to, team: '' }).catch((e) => toast(e.message, 'error'));
+    runQuery({ day: q.dataset.day, from: q.dataset.from, to: q.dataset.to, team: '', goal: JSON.parse(q.dataset.goal || 'null') }).catch((e) => toast(e.message, 'error'));
   } else if (x) {
     if (!await modal({ title: 'Yarışmayı iptal et', message: 'Yarışma iptal edilsin mi? Henüz başlamadıysa uzmanlara duyuru çıkmaz.', ok: 'İptal et', danger: true })) return;
     try { await adminApi('cancel_contest', { id: Number(x.dataset.cx) }); toast('Yarışma iptal edildi', 'success'); } catch (e) { toast(e.message, 'error'); }

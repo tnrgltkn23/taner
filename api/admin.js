@@ -60,6 +60,15 @@ async function expertById(id) {
   return u;
 }
 
+// Yarışma hedef metni: "484 İkna'da 10, 16234 İkna'da 5 ve toplam 20 ikna"
+function contestGoal(pp, sd, total) {
+  const parts = [];
+  if (pp !== null) parts.push(`484 İkna'da ${pp}`);
+  if (sd !== null) parts.push(`16234 İkna'da ${sd}`);
+  if (total !== null) parts.push(`toplam ${total} ikna (484 İkna + 16234 İkna)`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ve ${parts.at(-1)}` : parts[0];
+}
+
 const actions = {
   async create_user(me, b) {
     const username = normUsername(b.username);
@@ -154,13 +163,21 @@ const actions = {
     if (end <= start) throw new HttpError(400, 'Bitiş saati başlangıçtan sonra olmalı');
     if (end - start > 24 * 3600_000) throw new HttpError(400, 'Yarışma en fazla 24 saat sürebilir');
     if (end <= new Date()) throw new HttpError(400, 'Bitiş saati geçmişte olamaz');
-    const target = Number(b.target);
-    if (!Number.isInteger(target) || target < 1 || target > 10000) throw new HttpError(400, 'Hedef ikna adedi 1 veya daha büyük tam sayı olmalı');
+    const num = (v, label) => {
+      if (v === undefined || v === null || v === '') return null;
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 1 || n > 10000) throw new HttpError(400, `${label} 1 veya daha büyük tam sayı olmalı`);
+      return n;
+    };
+    const pp = num(b.pp_target, 'Post Pre ikna hedefi');
+    const sd = num(b.sd_target, 'Savedesk ikna hedefi');
+    const target = num(b.target, 'Toplam ikna hedefi');
+    if (pp === null && sd === null && target === null) throw new HttpError(400, 'En az bir hedef girin');
     const prize = String(b.prize || '').replace(/\s+/g, ' ').trim();
     if (!prize || prize.length > 120) throw new HttpError(400, 'Ödül 1-120 karakter olmalı');
-    const message = `${trDate(start)} ${trTime(start)}–${trTime(end)} arasında toplam ${target} ikna (484 İkna + 16234 İkna) yapana ${prize} verilecektir.`;
+    const message = `${trDate(start)} ${trTime(start)}–${trTime(end)} arasında ${contestGoal(pp, sd, target)} yapana ${prize} verilecektir.`;
     const row = check(await adminClient().from('contests')
-      .insert({ message, target, prize, starts_at: start.toISOString(), ends_at: end.toISOString(), created_by: me.id })
+      .insert({ message, target, pp_target: pp, sd_target: sd, prize, starts_at: start.toISOString(), ends_at: end.toISOString(), created_by: me.id })
       .select('id, message').single());
     return { result: row, audit: { contest_id: row.id, message } };
   },
