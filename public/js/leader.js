@@ -5,6 +5,8 @@ import {
 } from './common.js';
 import { toTarget } from './coach.js';
 import { setupIdle, renderIdleLog } from './idle.js';
+import { loadForecast, mergeGroups, renderForecast, alertForecast } from './forecast.js';
+import { setupScorecard } from './scorecard.js';
 
 const $ = (id) => document.getElementById(id);
 const ctx = await requireSession('leader');
@@ -61,6 +63,7 @@ const th = (key, label, left) => `<th class="sortable${left ? ' left' : ''}${sor
 async function renderHome() {
   const today = istanbulToday();
   const from = period === 'month' ? `${today.slice(0, 7)}-01` : today;
+  updateForecast().catch(fail);
   const rows = unwrap(await client.rpc('leader_totals', { p_from: from, p_to: today, p_by_day: false, p_by_user: true, p_user: null }));
   const per = new Map(users.filter((u) => u.active).map((u) => [u.id, { name: u.username, last: u.last_entry_at, t: emptyTotals() }]));
   for (const r of rows) {
@@ -122,6 +125,16 @@ async function renderHistory() {
   $('h-table').innerHTML = `<thead><tr><th class="left">Tarih</th>${ITEMS.map((i) => `<th>${esc(i.label)}</th>`).join('')}<th>Post Pre %</th><th>Savedesk %</th></tr></thead><tbody>${body}<tr class="total"><td class="left">TOPLAM</td>${numCells(all)}${rateCells(all)}</tr></tbody>`;
 }
 
+// ---------------------------------------------------------------- Gün sonu tahmini ve karne
+async function updateForecast() {
+  const map = await loadForecast(client);
+  const rows = [{ id: 'team', name: $('who').textContent || 'Takımım', g: mergeGroups([...map.values()]) }];
+  renderForecast($('k-forecast'), rows, T());
+  alertForecast(rows, T());
+}
+setInterval(() => updateForecast().catch(() => {}), 5 * 60_000);
+const scorecard = setupScorecard({ client, root: $('sc-root'), users: () => users, targets: T, withOfficial: false });
+
 // ---------------------------------------------------------------- Uyarılar
 $('i-day').value = istanbulToday();
 $('i-day').addEventListener('change', () => renderAlerts().catch(fail));
@@ -129,7 +142,7 @@ const renderAlerts = () => renderIdleLog($('i-table'), client, $('i-day').value 
 setupIdle({ client });
 
 // ---------------------------------------------------------------- Sekmeler ve yenileme (dakikada bir)
-const renderers = { home: renderHome, history: renderHistory, alerts: renderAlerts };
+const renderers = { home: renderHome, history: renderHistory, scorecard: () => scorecard.render(), alerts: renderAlerts };
 async function refreshNow() {
   try {
     await loadBase();

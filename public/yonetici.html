@@ -17,6 +17,7 @@
       <button data-tab="home" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Ana Sayfa</button>
       <button data-tab="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Günlük Skor</button>
       <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3 8M3 3v5h5"/></svg>Geçmiş Skorlar</button>
+      <button data-tab="scorecard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>Karne</button>
       <button data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 14l2 2 4-4"/></svg>Resmi Rapor</button>
       <button data-tab="mola-live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg>Canlı Pano</button>
       <button data-tab="mola-day-plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5"/></svg>Günün Planı</button>
@@ -62,6 +63,8 @@
         </div>
       </div>
 
+      <div id="k-forecast" style="margin-top:16px"></div>
+
       <h2 class="section-title">Genel oran</h2>
       <div id="k-general"></div>
       <div id="k-teams"></div>
@@ -100,6 +103,9 @@
         <div class="table-wrap"><table id="h-table"></table></div>
       </div>
     </section>
+
+    <!-- Karne: haftalık / aylık uzman değerlendirmesi -->
+    <section data-panel="scorecard" class="hidden"><div id="sc-root"></div></section>
 
     <!-- Yönetici paneli -->
     <!-- Resmi rapor: Churn Aktivite raporu ile site girişlerinin karşılaştırması -->

@@ -5,6 +5,8 @@ import {
 import { gsmInvalid, gsmSimilar } from './gsm.js';
 import { toTarget } from './coach.js';
 import { setupIdle, renderIdleLog } from './idle.js';
+import { loadForecast, mergeGroups, renderForecast, alertForecast } from './forecast.js';
+import { setupScorecard } from './scorecard.js';
 
 const $ = (id) => document.getElementById(id);
 const ctx = await requireSession('admin');
@@ -159,6 +161,7 @@ async function renderHome() {
   const from = period === 'month' ? `${ym}-01` : today;
   const dayNum = Number(today.slice(8));
 
+  updateForecast().catch((e) => toast(e.message, 'error'));
   const [curRows, prevRows] = await Promise.all([
     client.rpc('period_totals_by_team', { p_from: from, p_to: today, p_by_day: false }).then(unwrap),
     client.rpc('period_totals_by_team', { p_from: prev.from, p_to: prev.to, p_by_day: true }).then(unwrap),
@@ -865,6 +868,18 @@ async function renderLogins() {
     || '<tr><td colspan="4" class="empty">Kayıt yok.</td></tr>'}</tbody>`;
 }
 
+// ---------------------------------------------------------------- Gün sonu tahmini ve karne
+async function updateForecast() {
+  const map = await loadForecast(client);
+  const rows = [{ id: 'all', name: 'Genel', g: mergeGroups([...map.values()]) },
+    ...teams.map((t) => ({ id: t.id, name: t.name, g: map.get(t.id) || mergeGroups([]) }))];
+  if (map.has(null)) rows.push({ id: 'none', name: 'Takımı atanmamış', g: map.get(null) });
+  renderForecast($('k-forecast'), rows, T());
+  alertForecast(rows, T());
+}
+setInterval(() => updateForecast().catch(() => {}), 5 * 60_000);
+const scorecard = setupScorecard({ client, root: $('sc-root'), users: () => users, teams: () => teams, teamName, targets: T, withOfficial: true });
+
 // ---------------------------------------------------------------- Kayıt girmeyenler uyarısı
 const idle = setupIdle({ client, team: (x) => teamName(x.team) });
 
@@ -873,7 +888,7 @@ const showMola = (v) => async () => {
   const f = document.querySelector(`section[data-panel="mola-${v}"] iframe`);
   if (f && !f.src) f.src = f.dataset.src;
 };
-const renderers = { 'mola-live': showMola('live'), 'mola-day-plan': showMola('day-plan'), 'mola-week': showMola('week'), home: renderHome, daily: renderDaily, history: renderHistory, report: renderReport, panel: renderPanel, logins: renderLogins };
+const renderers = { 'mola-live': showMola('live'), 'mola-day-plan': showMola('day-plan'), 'mola-week': showMola('week'), home: renderHome, daily: renderDaily, history: renderHistory, scorecard: () => scorecard.render(), report: renderReport, panel: renderPanel, logins: renderLogins };
 setupTabs($('nav'), (t) => { tab = t; refresh(); });
 
 let running = false; let again = false;

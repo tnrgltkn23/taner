@@ -15,6 +15,7 @@
     <nav class="side-nav" id="nav" aria-label="Ana menü">
       <button data-tab="home" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Takımım</button>
       <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3 8M3 3v5h5"/></svg>Geçmiş Skorlar</button>
+      <button data-tab="scorecard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>Karne</button>
       <button data-tab="alerts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4l3 2M5 3L2 6M22 6l-3-3M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/></svg>Uyarılar</button>
     </nav>
     <div class="side-foot">
@@ -52,6 +53,8 @@
         </div>
       </div>
 
+      <div id="k-forecast" style="margin-top:16px"></div>
+
       <div class="card" style="margin-top:16px">
         <div class="card-head"><h2>Uzmanlar</h2><span class="muted small" id="d-last"></span></div>
         <div class="table-wrap"><table id="d-table"></table></div>
@@ -70,6 +73,8 @@
         <div class="table-wrap"><table id="h-table"></table></div>
       </div>
     </section>
+
+    <section data-panel="scorecard" class="hidden"><div id="sc-root"></div></section>
 
     <section data-panel="alerts" class="hidden">
       <div class="card">

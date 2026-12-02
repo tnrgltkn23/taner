@@ -157,3 +157,8 @@ body.app .contest-pop .box { border-top-color: var(--brand); }
 .login-page .login-card .seg button { color: #454b58; }
 .login-page .login-wrap::after { text-shadow: 0 2px 18px rgba(0, 0, 0, .35); }
 .login-page .label-navy { color: #14171f; }
+
+/* Gün sonu tahmini ve karne */
+.fc-card tr.fc-bad td { background: var(--red-soft); }
+.spark { display: block; margin: 0 auto; }
+.sc-table .pill { white-space: nowrap; display: inline-block; margin: 2px 0; }
