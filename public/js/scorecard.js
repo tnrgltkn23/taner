@@ -185,7 +185,7 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
     const th = (key, label, left) => `<th class="sortable${left ? ' left' : ''}${sort.key === key ? ' sorted' : ''}" data-sort="${key}">${esc(label)}${sort.key === key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
     const rateTd = (v, t) => `<td><span class="rate ${v === null ? '' : v >= t ? 'ok' : 'low'}">${pct(v)}</span></td>`;
     const dTd = (a, b) => { const d = pts(a, b); return `<td class="num small"><span class="delta ${d === null ? '' : d >= 0 ? 'up' : 'down'}">${fmtPts(d)}</span></td>`; };
-    q('.sc-table').innerHTML = `<thead><tr>${th('name', 'Kullanıcı', true)}${teams ? '<th class="left">Takım lideri</th>' : ''}${th('calls', 'Görüşme')}${th('pp', 'Post Pre %')}${th('dpp', 'PP değişim')}${th('sd', 'Savedesk %')}${th('dsd', 'SD değişim')}${th('ikna', 'Total İkna')}<th>Gidişat</th>${th('alerts', '45 dk uyarı')}${withOfficial ? th('uyum', 'Site uyumu') : ''}<th class="left">Değerlendirme</th></tr></thead><tbody>${
+    q('.sc-table').innerHTML = `<thead><tr>${th('name', 'Kullanıcı', true)}${teams ? '<th class="left">Takım lideri</th>' : ''}${th('calls', 'Efor')}${th('pp', 'Post Pre %')}${th('dpp', 'PP değişim')}${th('sd', 'Savedesk %')}${th('dsd', 'SD değişim')}${th('ikna', 'Total İkna')}<th>Gidişat</th>${th('alerts', '45 dk uyarı')}${withOfficial ? th('uyum', 'Site uyumu') : ''}<th class="left">Değerlendirme</th></tr></thead><tbody>${
       list.map((x) => `<tr><td class="left"><b>${esc(x.u.username)}</b>${x.u.active ? '' : ' <span class="muted small">(silinmiş)</span>'}</td>${teams ? `<td class="left small">${esc(teamName(x.u.team_leader_id) || '—')}</td>` : ''}<td class="num">${x.calls.toLocaleString('tr-TR')}</td>${rateTd(x.rt.pp, T.pp)}${dTd(x.rt.pp, x.rp.pp)}${rateTd(x.rt.sd, T.sd)}${dTd(x.rt.sd, x.rp.sd)}<td class="num"><b>${iknaOf(x.t)}</b></td><td>${spark(x.series, T)}</td><td class="num">${x.alerts || '—'}</td>${withOfficial ? `<td>${x.uyum === null ? '<span class="muted">—</span>' : `<span class="rate ${x.uyum >= 0.9 ? 'ok' : 'low'}">%${Math.round(x.uyum * 100)}</span>`}</td>` : ''}<td class="left">${x.notes.map(([c, t]) => `<span class="pill ${c}">${esc(t)}</span>`).join(' ')}</td></tr>`).join('')
       || `<tr><td colspan="12" class="empty">Bu dönemde uzman yok.</td></tr>`}</tbody>`;
     last = { r, list, T, ra, rpa, all, alerts, offDays, team };
@@ -216,7 +216,7 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       const p1 = (v) => (v === null ? null : Math.round(v * 1000) / 1000);
       const teamLabel = !teams ? '' : !team ? 'Tümü' : team === 'none' ? 'Takımı yok' : teamName(team);
 
-      const head = ['Kullanıcı', ...(teams ? ['Takım lideri'] : []), 'Görüşme', ...ITEMS.map((i) => i.label), 'Post Pre %', 'PP değişim (puan)', 'Savedesk %', 'SD değişim (puan)', 'Total İkna',
+      const head = ['Kullanıcı', ...(teams ? ['Takım lideri'] : []), 'Efor', ...ITEMS.map((i) => i.label), 'Post Pre %', 'PP değişim (puan)', 'Savedesk %', 'SD değişim (puan)', 'Total İkna',
         ...r.buckets.flatMap((b) => [`PP · ${r.label(b)}`, `SD · ${r.label(b)}`]), '45 dk uyarı', ...(withOfficial ? ['Site uyumu'] : []), 'Değerlendirme'];
       const wb = new ExcelJS.Workbook();
       wb.creator = 'Uzman Hedef Takip';
