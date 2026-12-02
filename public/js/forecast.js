@@ -1,5 +1,5 @@
 // Gün sonu tahmini: bugünkü toplam + son 2 saatin hızı × kalan vardiya (mola planından).
-// Tahmin hedefin altındaysa erken uyarı (ekranda bildirim + masaüstü bildirimi, günde bir kez).
+// Hedefin altındaki Post Pre / Savedesk için 30 dakikada bir uyarı (ekranda bildirim + masaüstü bildirimi).
 import { ITEMS, emptyTotals, rates, pct, unwrap, esc, toast, istanbulToday } from './common.js';
 
 const WINDOW = 120;      // hız penceresi (dakika)
@@ -74,26 +74,28 @@ export function renderForecast(el, rows, T) {
     <tr><th>Şimdi</th><th>Gün sonu</th><th class="left">Durum</th><th>Şimdi</th><th>Gün sonu</th><th class="left">Durum</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
 
-// Hedefin altında kapanacak gruplar için günde bir kez uyarı
+// Hedef takibi: 30 dakikada bir, şu anki oranı veya gün sonu tahmini hedefin altında kalan Post Pre / Savedesk için uyarı
+const EVERY = 30 * 60_000;
+const below = (p, target) => p.calls >= MIN_CALLS && !p.done && p.now !== null && (p.now < target || (p.end !== null && p.end < target));
+
 export function alertForecast(rows, T) {
   const day = istanbulToday();
   const key = 'uht-fc';
   let seen = {};
   try { seen = JSON.parse(localStorage.getItem(key) || '{}'); } catch { /* bozuk kayıt */ }
-  if (seen.day !== day) seen = { day, k: [] };
-  const fresh = [];
-  for (const { name, g, id } of rows) {
+  if (seen.day !== day || typeof seen.at !== 'number') seen = { day, at: 0 };
+  const list = [];
+  for (const { name, g } of rows) {
     for (const [k, label] of [['pp', 'Post Pre'], ['sd', 'Savedesk']]) {
       const p = project(g, k, T[k]);
-      const tag = `${id ?? name}:${k}`;
-      if (warn(p, T[k]) && !seen.k.includes(tag)) { seen.k.push(tag); fresh.push(`${name} ${label} ${pct(p.end)}`); }
+      if (below(p, T[k])) list.push(`${name} ${label} şimdi ${pct(p.now)}${p.end !== null ? `, gün sonu ~${pct(p.end)}` : ''}`);
     }
   }
-  if (!fresh.length) return;
-  localStorage.setItem(key, JSON.stringify(seen));
-  const text = `Bu hızla hedefin altında kapanacak: ${fresh.join(', ')}`;
-  toast(text, 'error', { ms: 10000 });
+  if (!list.length || Date.now() - seen.at < EVERY) return;
+  localStorage.setItem(key, JSON.stringify({ day, at: Date.now() }));
+  const text = `Hedefin altında (Post Pre ${pct(T.pp)}, Savedesk ${pct(T.sd)}): ${list.join(' · ')}`;
+  toast(text, 'error', { ms: 12000 });
   if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || !document.hasFocus())) {
-    try { new Notification('Gün sonu tahmini', { body: text, icon: '/img/favicon-64.png', tag: 'uht-fc' }); } catch { /* desteklenmiyor */ }
+    try { new Notification('Hedef takibi', { body: text, icon: '/img/favicon-64.png', tag: 'uht-fc', renotify: true }); } catch { /* desteklenmiyor */ }
   }
 }
