@@ -46,7 +46,11 @@ function fillUserSelects() {
   fillSelect($('q-team'), teamOpts);
   const dList = active.filter(teamFilter($('d-team').value));
   fillSelect($('d-user'), [{ v: '', l: 'Tümü' }, ...dList.map((x) => ({ v: x.id, l: x.username }))]);
-  fillSelect($('h-user'), [{ v: '', l: 'Tümü' }, ...users.map((x) => ({ v: x.id, l: x.username + (x.active ? '' : ' (silinmiş)') }))]);
+  const hTeamOpts = [{ v: '', l: 'Tümü' }, ...teams.map((t) => ({ v: t.id, l: t.name }))];
+  if (users.some((u) => !u.team_leader_id)) hTeamOpts.push({ v: NO_TEAM, l: '(Takımı yok)' });
+  fillSelect($('h-team'), hTeamOpts);
+  const hList = users.filter(teamFilter($('h-team').value));
+  fillSelect($('h-user'), [{ v: '', l: 'Tümü' }, ...hList.map((x) => ({ v: x.id, l: x.username + (x.active ? '' : ' (silinmiş)') }))]);
   fillSelect($('nu-team'), [{ v: '', l: '— Takım lideri —' }, ...teams.map((t) => ({ v: t.id, l: t.name }))]);
 }
 
@@ -324,12 +328,21 @@ $('d-table').addEventListener('click', async (ev) => {
 // ---------------------------------------------------------------- Geçmiş skorlar
 $('h-month').value = istanbulToday().slice(0, 7);
 ['h-user', 'h-month'].forEach((id) => $(id).addEventListener('change', () => renderHistory().catch((e) => toast(e.message, 'error'))));
+$('h-team').addEventListener('change', () => { fillUserSelects(); renderHistory().catch((e) => toast(e.message, 'error')); });
 async function renderHistory() {
   const uid = $('h-user').value || null;
+  const team = $('h-team').value;
   const ym = $('h-month').value || istanbulToday().slice(0, 7);
   const { from, to, days } = monthRange(ym);
   // Kullanıcılar birleştirilmiş günlük toplamlar (Tümü'de 1000 satır sınırına takılmaz)
-  const rows = unwrap(await client.rpc('period_totals', { p_from: from, p_to: to, p_user: uid, p_by_day: true }));
+  let rows;
+  if (!uid && team) {
+    const teamId = team === NO_TEAM ? null : team;
+    rows = unwrap(await client.rpc('period_totals_by_team', { p_from: from, p_to: to, p_by_day: true }))
+      .filter((r) => (r.team_leader_id || null) === teamId);
+  } else {
+    rows = unwrap(await client.rpc('period_totals', { p_from: from, p_to: to, p_user: uid, p_by_day: true }));
+  }
   const byDay = {};
   for (const r of rows) { (byDay[r.day] ||= emptyTotals())[r.item] += Number(r.total); }
   const today = istanbulToday();
