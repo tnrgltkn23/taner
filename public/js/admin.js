@@ -2,7 +2,6 @@ import {
   requireSession, logout, unwrap, api, ITEMS, itemLabel, emptyTotals, rates, pct, rateHtml, istanbulToday, fmtShort,
   fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, meterHtml,
 } from './common.js';
-import { gsmInvalid, gsmSimilar } from './gsm.js';
 import { toTarget } from './coach.js';
 import { setupIdle, renderIdleLog } from './idle.js';
 import { loadForecast, mergeGroups, renderForecast, alertForecast } from './forecast.js';
@@ -280,17 +279,18 @@ async function renderDaily() {
   }
 
   // Tek kullanıcı: her kayıt bir satır, altta genel toplam ve oranlar
-  const rows = unwrap(await client.from('entries').select('id, item, gsm, delta, source, created_at')
+  const rows = unwrap(await client.from('entries').select('id, item, gsm, gsm_key, gsm_keys, gsm_bad, delta, source, created_at')
     .eq('user_id', uid).eq('day', day).is('deleted_at', null).order('created_at'));
   // Rastgele girilmiş olabilecek numaralar yalnızca yöneticide işaretlenir
-  const gsms = [...new Set(rows.map((r) => r.gsm).filter(Boolean))];
-  const gsmFlag = (g) => !g ? '' : gsmInvalid(g) ? ' <span class="gsm-flag bad">Geçersiz</span>' : gsms.some((x) => gsmSimilar(x, g)) ? ' <span class="gsm-flag">Benzer numara</span>' : '';
+  // Numaralar maskeli saklanır; benzerlik gizli anahtarlı özetlerle bulunur (en fazla 2 hane farklı)
+  const similar = (r) => r.gsm_keys?.length && rows.some((o) => o.gsm_key && o.gsm_key !== r.gsm_key && o.gsm_keys?.some((k) => r.gsm_keys.includes(k)));
+  const gsmFlag = (r) => !r.gsm ? '' : r.gsm_bad ? ' <span class="gsm-flag bad">Geçersiz</span>' : similar(r) ? ' <span class="gsm-flag">Benzer numara</span>' : '';
   const t = emptyTotals();
   let body = '';
   for (const r of rows) {
     t[r.item] += r.delta;
     const adj = r.source === 'admin';
-    body += `<tr class="${adj ? 'adjust' : ''}"><td class="left num">${fmtTime(r.created_at)}</td><td class="left num">${adj ? 'Yönetici düzeltmesi' : esc(r.gsm || '(silindi)')}${gsmFlag(r.gsm)}</td>
+    body += `<tr class="${adj ? 'adjust' : ''}"><td class="left num">${fmtTime(r.created_at)}</td><td class="left num">${adj ? 'Yönetici düzeltmesi' : esc(r.gsm || '(silindi)')}${gsmFlag(r)}</td>
       ${ITEMS.map((i) => `<td class="num">${i.code === r.item ? (r.delta > 0 && adj ? '+' : '') + r.delta : ''}</td>`).join('')}<td></td><td></td><td></td><td></td>
       <td><button class="btn sm danger" data-del="${r.id}">Sil</button></td></tr>`;
   }
