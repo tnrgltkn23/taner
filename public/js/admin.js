@@ -461,6 +461,22 @@ async function renderReport() {
     || `<tr><td colspan="11" class="empty">${days ? 'Bu dönemde karşılaştırılacak uzman yok.' : 'Önce resmi raporu yükleyin.'}</td></tr>`;
   $('r-table').innerHTML = `<thead><tr>${th('name', 'Kullanıcı', true)}${R_COLS.map((c) => th(c.key, c.label)).join('')}<th class="left">Uyarılar</th></tr></thead><tbody>${body}</tbody>`;
 }
+// Oranları düzelt: raporu olan günlerde, raporda adı geçen (ve filtredeki) uzmanların adetleri resmi adede eşitlenir
+$('r-sync').addEventListener('click', async () => {
+  if (!rLast || !rLast.days) return toast('Bu dönem için resmi rapor yok', 'error');
+  const diffs = rLast.list.filter((p) => ITEMS.some((i) => p.site[i.code] !== p.off[i.code]));
+  if (!diffs.length) return toast('Site verileri zaten resmi raporla aynı', 'success');
+  const period = rLast.from === rLast.to ? fmtLong(rLast.from) : `${fmtShort(rLast.from)}–${fmtShort(rLast.to)}`;
+  if (!await modal({ title: 'Oranları düzelt', message: `${period} için resmi rapordan farklı olan ${diffs.length} uzmanın site adetleri resmi rapora eşitlenecek. Fark, yönetici düzeltmesi olarak eklenir (GSM kayıtları silinmez). Raporda adı geçmeyen uzmanlara dokunulmaz. Devam edilsin mi?`, ok: 'Düzelt' })) return;
+  const btn = $('r-sync');
+  btn.disabled = true;
+  try {
+    const { result } = await adminApi('sync_official', { from: rLast.from, to: rLast.to, user_ids: rLast.team ? rLast.list.map((p) => p.u.id) : undefined });
+    toast(result.cells_changed ? `${result.users_changed} uzmanda ${result.cells_changed} adet düzeltildi` : 'Düzeltilecek fark bulunamadı', 'success');
+    await renderReport();
+  } catch (e) { toast(e.message, 'error'); } finally { btn.disabled = false; }
+});
+
 // Excel çıktısı: sitedeki tabloyla aynı düzen ve renkler (ExcelJS ile biçimli dosya).
 // Her kalem hücresi "site / resmi": site adedi turuncu, resmi adet koyu gri.
 let rLast = null;
@@ -916,7 +932,47 @@ const showMola = (v) => async () => {
   const f = document.querySelector(`section[data-panel="mola-${v}"] iframe`);
   if (f && !f.src) f.src = f.dataset.src;
 };
-const renderers = { 'mola-live': showMola('live'), 'mola-day-plan': showMola('day-plan'), 'mola-week': showMola('week'), home: renderHome, daily: renderDaily, history: renderHistory, scorecard: () => scorecard.render(), report: renderReport, panel: renderPanel, logins: renderLogins };
+// ---------------------------------------------------------------- Geri bildirim
+function fbRecipients() {
+  const uid = $('fb-user').value;
+  const keep = teamFilter($('fb-team').value);
+  return uid ? [uid] : users.filter((u) => u.active && keep(u)).map((u) => u.id);
+}
+function fbFill() {
+  const teamOpts = [{ v: '', l: 'Tümü' }, ...teams.map((t) => ({ v: t.id, l: t.name }))];
+  if (users.some((u) => u.active && !u.team_leader_id)) teamOpts.push({ v: NO_TEAM, l: '(Takımı yok)' });
+  fillSelect($('fb-team'), teamOpts);
+  const keep = teamFilter($('fb-team').value);
+  fillSelect($('fb-user'), [{ v: '', l: 'Herkes (seçili takım)' }, ...users.filter((u) => u.active && keep(u)).map((u) => ({ v: u.id, l: u.username }))]);
+  const n = fbRecipients().length;
+  $('fb-count').textContent = `${n} kullanıcıya gönderilecek`;
+}
+$('fb-team').addEventListener('change', fbFill);
+$('fb-user').addEventListener('change', fbFill);
+$('fb-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const ids = fbRecipients();
+  const message = $('fb-msg').value.trim();
+  if (!ids.length) return toast('Alıcı yok', 'error');
+  if (!message) return toast('Mesaj yazın', 'error');
+  if (ids.length > 1 && !await modal({ title: 'Geri bildirim gönder', message: `Mesaj ${ids.length} kullanıcıya gönderilecek. Devam edilsin mi?`, ok: 'Gönder' })) return;
+  try {
+    const { result } = await adminApi('send_feedback', { user_ids: ids, message });
+    toast(`Geri bildirim ${result.sent} kullanıcıya gönderildi`, 'success');
+    $('fb-msg').value = '';
+    await renderFeedback();
+  } catch (e) { toast(e.message, 'error'); }
+});
+async function renderFeedback() {
+  fbFill();
+  const rows = unwrap(await client.from('feedback').select('id, user_id, sender_name, message, created_at, read_at').order('created_at', { ascending: false }).limit(200));
+  const name = (id) => users.find((u) => u.id === id)?.username || '—';
+  $('fb-table').innerHTML = `<thead><tr><th class="left">Tarih</th><th class="left">Kullanıcı</th><th class="left">Gönderen</th><th class="left">Mesaj</th><th>Durum</th></tr></thead><tbody>${
+    rows.map((r) => `<tr><td class="left small nowrap">${fmtDateTime(r.created_at)}</td><td class="left"><b>${esc(name(r.user_id))}</b></td><td class="left small">${esc(r.sender_name)}</td><td class="left small fb-text">${esc(r.message)}</td><td>${r.read_at ? `<span class="pill green" title="${fmtDateTime(r.read_at)}">Okundu</span>` : '<span class="pill gray">Okunmadı</span>'}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="empty">Henüz geri bildirim gönderilmedi.</td></tr>'}</tbody>`;
+}
+
+const renderers = { 'mola-live': showMola('live'), 'mola-day-plan': showMola('day-plan'), 'mola-week': showMola('week'), home: renderHome, daily: renderDaily, history: renderHistory, scorecard: () => scorecard.render(), report: renderReport, feedback: renderFeedback, panel: renderPanel, logins: renderLogins };
 setupTabs($('nav'), (t) => { tab = t; refresh(); });
 
 let running = false; let again = false;
@@ -938,6 +994,7 @@ client.channel('yonetici')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, refresh)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, refresh)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'contests' }, refresh)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'feedback' }, () => { if (tab === 'feedback') refresh(); })
   .subscribe((status) => { setLive($('live'), status); if (status === 'SUBSCRIBED') refresh(); });
 
 let lastDay = istanbulToday();

@@ -324,6 +324,35 @@ const actions = {
     return { result: { diff }, audit: { username: u.username, day, item, value, diff } };
   },
 
+  // Resmi rapora eşitle: raporu olan günlerde raporda adı geçen uzmanların adetleri resmi adede çekilir
+  async sync_official(me, b) {
+    const from = isoDate(b.from);
+    const to = isoDate(b.to);
+    if (to < from) throw new HttpError(400, 'Geçersiz tarih aralığı');
+    if ((Date.parse(to) - Date.parse(from)) / 86400_000 > 62) throw new HttpError(400, 'En fazla 2 aylık dönem düzeltilebilir');
+    let ids = null;
+    if (Array.isArray(b.user_ids)) {
+      if (b.user_ids.length > 2000) throw new HttpError(400, 'Çok fazla kullanıcı');
+      ids = b.user_ids.map((x) => uuid(x));
+      if (!ids.length) return { result: { users_changed: 0, cells_changed: 0 }, noAudit: true };
+    }
+    const rows = check(await adminClient().rpc('admin_sync_official', { p_admin: me.id, p_from: from, p_to: to, p_users: ids }));
+    const r = rows?.[0] || { users_changed: 0, cells_changed: 0 };
+    return { result: r, audit: { from, to, users: r.users_changed, cells: r.cells_changed } };
+  },
+
+  // Geri bildirim: bir veya birden çok uzmana mesaj
+  async send_feedback(me, b) {
+    const message = String(b.message || '').replace(/\r\n/g, '\n').trim();
+    if (!message || message.length > 1000) throw new HttpError(400, 'Mesaj 1-1000 karakter olmalı');
+    if (!Array.isArray(b.user_ids) || !b.user_ids.length || b.user_ids.length > 500) throw new HttpError(400, 'Alıcı seçin');
+    const ids = [...new Set(b.user_ids.map((x) => uuid(x)))];
+    const found = check(await adminClient().from('users').select('id, username').in('id', ids).eq('role', 'expert').eq('active', true));
+    if (!found.length) throw new HttpError(404, 'Alıcı bulunamadı');
+    check(await adminClient().from('feedback').insert(found.map((u) => ({ user_id: u.id, sender_id: me.id, sender_name: me.username, message }))));
+    return { result: { sent: found.length }, audit: { to: found.length === 1 ? found[0].username : `${found.length} kullanıcı`, message: message.slice(0, 120) } };
+  },
+
   async delete_entry(me, b) {
     const id = Number(b.id);
     if (!Number.isInteger(id) || id < 1) throw new HttpError(400, 'Geçersiz kayıt');

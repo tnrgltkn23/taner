@@ -19,6 +19,7 @@
       <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3 8M3 3v5h5"/></svg>Geçmiş Skorlar</button>
       <button data-tab="scorecard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>Karne</button>
       <button data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 14l2 2 4-4"/></svg>Resmi Rapor</button>
+      <button data-tab="feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4zM8 9h8M8 12h5"/></svg>Geri Bildirim</button>
       <button data-tab="mola-live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg>Canlı Pano</button>
       <button data-tab="mola-day-plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5"/></svg>Günün Planı</button>
       <button data-tab="mola-week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M10 10v11M15 10v11"/></svg>Haftalık Plan</button>
@@ -110,6 +111,24 @@
 
     <!-- Yönetici paneli -->
     <!-- Resmi rapor: Churn Aktivite raporu ile site girişlerinin karşılaştırması -->
+    <section data-panel="feedback" class="hidden">
+      <div class="card">
+        <div class="card-head"><h2>Geri bildirim gönder</h2><span class="muted small">Uzmanlar "Geri Bildirimlerim" ekranında görür; sayfaları açıksa anında bildirim çıkar.</span></div>
+        <form id="fb-form" class="stack">
+          <div class="row">
+            <span class="label-navy">Takım Lideri:</span><select id="fb-team"></select>
+            <span class="label-navy">Kullanıcı:</span><select id="fb-user"></select>
+          </div>
+          <textarea id="fb-msg" rows="4" maxlength="1000" placeholder="Mesajınız (en fazla 1000 karakter)" required></textarea>
+          <div class="row"><button class="btn green" type="submit">Gönder</button><span class="muted small" id="fb-count"></span></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Gönderilen geri bildirimler</h2><span class="muted small">Son 200 mesaj</span></div>
+        <div class="table-wrap" style="max-height:520px"><table id="fb-table"></table></div>
+      </div>
+    </section>
+
     <section data-panel="report" class="hidden">
       <div class="card">
         <div class="card-head"><h2>Resmi raporu yükle</h2><span class="muted small" id="r-last"></span></div>
@@ -132,6 +151,7 @@
             <input type="month" id="r-month" class="hidden">
             <span class="label-navy">Takım Lideri:</span><select id="r-team"></select>
             <button class="btn navy" id="r-export" type="button" title="Ekrandaki karşılaştırmayı Excel olarak indir">Excel'e aktar</button>
+            <button class="btn green" id="r-sync" type="button" title="Sitedeki adetleri resmi rapora eşitler">Oranları düzelt</button>
           </div>
           <span class="muted small" id="r-sub"></span>
         </div>

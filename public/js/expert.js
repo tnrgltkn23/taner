@@ -1,6 +1,6 @@
 import {
   requireSession, logout, unwrap, ITEMS, itemLabel, emptyTotals, rates, pct, rateClass, istanbulToday, fmtShort,
-  fmtLong, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig, meterHtml,
+  fmtLong, fmtDateTime, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig, meterHtml,
 } from './common.js';
 import { gsmInvalid } from './gsm.js';
 import { setupScorecard } from './scorecard.js';
@@ -306,12 +306,33 @@ async function loadContests() {
 // ---------------------------------------------------------------- Karnem (yalnızca kendi satırı; sunucu da yalnızca kendini döndürür)
 const scorecard = setupScorecard({ client, root: $('sc-root'), users: () => [{ id: user.id, username: user.username, active: true }], targets: () => ({ pp: Number(settings.postpre_target), sd: Number(settings.savedesk_target) }), withOfficial: false });
 
+// ---------------------------------------------------------------- Geri bildirimlerim
+let fbSeen = null;
+async function loadFeedback() {
+  const rows = unwrap(await client.from('feedback').select('id, sender_name, message, created_at, read_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(200));
+  const unread = rows.filter((r) => !r.read_at);
+  if (fbSeen) {
+    const fresh = unread.filter((r) => !fbSeen.has(r.id));
+    if (fresh.length && tab !== 'feedback') toast(fresh.length > 1 ? `${fresh.length} yeni geri bildiriminiz var` : `Yeni geri bildirim: ${fresh[0].message.slice(0, 90)}${fresh[0].message.length > 90 ? '…' : ''}`, '', { ms: 9000 });
+  }
+  fbSeen = new Set(rows.map((r) => r.id));
+  if (tab === 'feedback' && unread.length) {
+    await client.rpc('feedback_mark_read');
+    unread.forEach((r) => { r.read_at = new Date().toISOString(); r.fresh = true; });
+  }
+  const left = tab === 'feedback' ? 0 : unread.length;
+  $('fb-badge').dataset.n = left;
+  $('fb-badge').classList.toggle('hidden', !left);
+  $('fb-list').innerHTML = rows.map((r) => `<article class="fb-item${r.fresh ? ' new' : ''}"><header><b>${esc(r.sender_name)}</b><span class="muted small">${fmtDateTime(r.created_at)}</span>${r.fresh ? '<span class="pill green">Yeni</span>' : ''}</header><p>${esc(r.message)}</p></article>`).join('')
+    || '<p class="empty">Henüz geri bildirim yok.</p>';
+}
+
 // ---------------------------------------------------------------- Sekmeler ve senkronizasyon
 setupTabs($('nav'), (t) => { tab = t; refresh(); });
 const refresh = debounce(async () => {
   try {
     await loadSettings();
-    if (tab === 'daily') await loadDaily(); else if (tab === 'mola') await loadMola(); else if (tab === 'scorecard') await scorecard.render(); else await loadHistory();
+    if (tab === 'daily') await loadDaily(); else if (tab === 'mola') await loadMola(); else if (tab === 'scorecard') await scorecard.render(); else if (tab === 'feedback') await loadFeedback(); else await loadHistory();
   } catch (e) { toast(e.message, 'error'); }
 }, 200);
 
@@ -322,6 +343,7 @@ client.channel(`uzman-${user.id}`)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'entries', filter: `user_id=eq.${user.id}` }, refresh)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, () => { planAt = 0; refresh(); })
   .on('postgres_changes', { event: '*', schema: 'public', table: 'contests' }, () => loadContests().catch(() => {}))
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'feedback', filter: `user_id=eq.${user.id}` }, () => loadFeedback().catch(() => {}))
   .subscribe((status) => { setLive($('live'), status); if (status === 'SUBSCRIBED') refresh(); });
 
 setInterval(() => { if (istanbulToday() !== day) { $('h-day').max = istanbulToday(); refresh(); } }, 30_000);
@@ -329,3 +351,4 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 
 await firstLoad;
 loadContests().catch(() => {});
+loadFeedback().catch(() => {});
