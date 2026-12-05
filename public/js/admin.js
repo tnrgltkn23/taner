@@ -972,6 +972,30 @@ async function renderFeedback() {
     || '<tr><td colspan="5" class="empty">Henüz geri bildirim gönderilmedi.</td></tr>'}</tbody>`;
 }
 
+// ---------------------------------------------------------------- Giriş kilitleri (tüm ekranlarda üst şerit)
+const lockMin = (iso) => Math.max(1, Math.ceil((Date.parse(iso) - Date.now()) / 60_000));
+async function checkLocks() {
+  const { result: r } = await adminApi('list_locks');
+  const bar = $('lock-bar');
+  const parts = r.users.map((u) => `<span class="lock-item"><b>${esc(u.username)}</b> <span class="muted small">${lockMin(u.until)} dk</span><button class="btn sm" data-unlock="${esc(u.username)}">Kilidi aç</button></span>`);
+  if (r.ip_locks) parts.push(`<span class="lock-item"><b>Ortak ağ</b> <span class="muted small">çok fazla hatalı deneme · ${lockMin(r.ip_until)} dk</span><button class="btn sm" data-unlock-net="1">Ağ kilidini aç</button></span>`);
+  bar.innerHTML = parts.length ? `<span class="lock-title">🔒 Şifre kilidi:</span>${parts.join('')}` : '';
+  bar.classList.toggle('hidden', !parts.length);
+}
+$('lock-bar').addEventListener('click', async (ev) => {
+  const u = ev.target.closest('[data-unlock]');
+  const n = ev.target.closest('[data-unlock-net]');
+  if (!u && !n) return;
+  try {
+    await adminApi('unlock_login', u ? { username: u.dataset.unlock } : { network: true });
+    toast(u ? `${u.dataset.unlock} için kilit kaldırıldı, hemen giriş yapabilir` : 'Ağ kilidi kaldırıldı', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+  checkLocks().catch(() => {});
+});
+setInterval(() => { if (!document.hidden) checkLocks().catch(() => {}); }, 30_000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLocks().catch(() => {}); });
+checkLocks().catch(() => {});
+
 const renderers = { 'mola-live': showMola('live'), 'mola-day-plan': showMola('day-plan'), 'mola-week': showMola('week'), home: renderHome, daily: renderDaily, history: renderHistory, scorecard: () => scorecard.render(), report: renderReport, feedback: renderFeedback, panel: renderPanel, logins: renderLogins };
 setupTabs($('nav'), (t) => { tab = t; refresh(); });
 

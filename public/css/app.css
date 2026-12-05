@@ -173,3 +173,8 @@ body.app .contest-pop .box { border-top-color: var(--brand); }
 .fb-item p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fb-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 520px; }
 #fb-msg { width: 100%; resize: vertical; font: inherit; padding: 10px; border-radius: 8px; border: 1px solid var(--line, #dfe6e4); }
+
+/* Giriş kilidi şeridi (yönetici ekranları) */
+.lock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #f5b5b5; background: #fdecec; border-radius: 10px; }
+.lock-bar .lock-title { font-weight: 700; color: #b42318; }
+.lock-bar .lock-item { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #f5c9c9; border-radius: 8px; padding: 4px 6px 4px 10px; }

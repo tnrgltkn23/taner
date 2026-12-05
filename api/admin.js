@@ -69,6 +69,8 @@ function contestGoal(pp, sd, total) {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ve ${parts.at(-1)}` : parts[0];
 }
 
+const LOCK_MIN = 15; const USER_LOCK = 5; const IP_LOCK = 25; // api/login/user.js ile aynı
+
 const actions = {
   async create_user(me, b) {
     const username = normUsername(b.username);
@@ -357,6 +359,36 @@ const actions = {
     }
     check(await adminClient().from('feedback').insert(found.map((u) => ({ user_id: u.id, sender_id: me.id, sender_name: senderName, sender_role: me.role, message }))));
     return { result: { sent: found.length }, audit: { to: found.length === 1 ? found[0].username : `${found.length} kullanıcı`, message: message.slice(0, 120) } };
+  },
+
+  // Giriş kilitleri: son 15 dakikada kullanıcı başına 5, ağ (IP) başına 25 hatalı deneme girişi kilitler
+  async list_locks() {
+    const since = new Date(Date.now() - LOCK_MIN * 60_000).toISOString();
+    const rows = check(await adminClient().from('auth_attempts').select('key, created_at')
+      .eq('kind', 'user').eq('success', false).gte('created_at', since).order('created_at').limit(5000));
+    const by = new Map();
+    for (const r of rows) (by.get(r.key) || by.set(r.key, []).get(r.key)).push(Date.parse(r.created_at));
+    const users = []; let ipLocks = 0; let ipUntil = 0;
+    for (const [key, ts] of by) {
+      const max = key.startsWith('u:') ? USER_LOCK : IP_LOCK;
+      if (ts.length < max) continue;
+      const until = ts[ts.length - max] + LOCK_MIN * 60_000; // bu denemenin süresi dolunca kilit kalkar
+      if (key.startsWith('u:')) users.push({ username: key.slice(2), fails: ts.length, until: new Date(until).toISOString() });
+      else { ipLocks += 1; ipUntil = Math.max(ipUntil, until); }
+    }
+    users.sort((a, b) => a.username.localeCompare(b.username, 'tr'));
+    return { result: { users, ip_locks: ipLocks, ip_until: ipLocks ? new Date(ipUntil).toISOString() : null }, noAudit: true };
+  },
+  async unlock_login(me, b) {
+    const q = adminClient().from('auth_attempts').delete().eq('kind', 'user').eq('success', false);
+    if (b.network) {
+      check(await q.like('key', 'ip:%'));
+      return { audit: { network: true } };
+    }
+    const username = String(b.username || '');
+    if (!USERNAME_RE.test(username)) throw new HttpError(400, 'Geçersiz kullanıcı adı');
+    check(await q.eq('key', `u:${username}`));
+    return { audit: { username } };
   },
 
   async delete_entry(me, b) {
