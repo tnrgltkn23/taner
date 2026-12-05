@@ -313,7 +313,7 @@ async function loadFeedback() {
   const unread = rows.filter((r) => !r.read_at);
   if (fbSeen) {
     const fresh = unread.filter((r) => !fbSeen.has(r.id));
-    if (fresh.length && tab !== 'feedback') toast(fresh.length > 1 ? `${fresh.length} yeni geri bildiriminiz var` : `Yeni geri bildirim: ${fresh[0].message.slice(0, 90)}${fresh[0].message.length > 90 ? '…' : ''}`, '', { ms: 9000 });
+    if (fresh.length && tab !== 'feedback') toast(fresh.length > 1 ? `${fresh.length} yeni geri bildiriminiz var` : `Yeni geri bildirim (${fresh[0].sender_name}): ${fresh[0].message.slice(0, 90)}${fresh[0].message.length > 90 ? '…' : ''}`, '', { ms: 9000 });
   }
   fbSeen = new Set(rows.map((r) => r.id));
   if (tab === 'feedback' && unread.length) {
@@ -323,7 +323,7 @@ async function loadFeedback() {
   const left = tab === 'feedback' ? 0 : unread.length;
   $('fb-badge').dataset.n = left;
   $('fb-badge').classList.toggle('hidden', !left);
-  $('fb-list').innerHTML = rows.map((r) => `<article class="fb-item${r.fresh ? ' new' : ''}"><header><b>${esc(r.sender_name)}</b><span class="muted small">${fmtDateTime(r.created_at)}</span>${r.fresh ? '<span class="pill green">Yeni</span>' : ''}</header><p>${esc(r.message)}</p></article>`).join('')
+  $('fb-list').innerHTML = rows.map((r) => `<article class="fb-item${r.fresh ? ' new' : ''}"><header><span class="muted small">Gönderen:</span><b>${esc(r.sender_name)}</b><span class="pill gray">Yönetici</span><span class="muted small">${fmtDateTime(r.created_at)}</span>${r.fresh ? '<span class="pill green">Yeni</span>' : ''}</header><p>${esc(r.message)}</p></article>`).join('')
     || '<p class="empty">Henüz geri bildirim yok.</p>';
 }
 
