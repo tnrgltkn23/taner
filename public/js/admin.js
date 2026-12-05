@@ -689,6 +689,9 @@ async function renderPanel() {
 
   if (lastQuery) await runQuery(lastQuery, false);
 
+  // Yalnızca üst yönetici görür (sunucu da yalnızca ona döndürür)
+  $('audit-card').classList.toggle('hidden', !isSuper);
+  if (!isSuper) return;
   const audit = unwrap(await client.from('admin_audit').select('action, details, created_at').order('created_at', { ascending: false }).limit(50));
   $('audit-table').innerHTML = `<tbody>${audit.map((a) => `<tr><td class="left small muted">${fmtDateTime(a.created_at)}</td><td class="left">${AUDIT_NAMES[a.action] || esc(a.action)}</td><td class="left small">${esc(auditDetail(a))}</td></tr>`).join('') || '<tr><td class="empty">Kayıt yok.</td></tr>'}</tbody>`;
 }
