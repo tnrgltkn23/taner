@@ -57,9 +57,9 @@ async function route(req, r, method, b, q) {
   // Vardiyada olup molada olmayan ve IDLE_LIMIT dakikadır kayıt girmeyen uzmanlar (lider yalnızca kendi takımını görür)
   if (r === 'admin/idle' && method === 'GET') {
     const u = await getCaller(req);
-    if (u.role !== 'admin' && !(u.role === 'leader' && u.team_leader_id)) throw new HttpError(403, 'Bu ekran yöneticiler içindir');
+    if (u.role !== 'admin' && u.role !== 'leader') throw new HttpError(403, 'Bu ekran yöneticiler içindir');
     const list = check(await db().rpc('idle_now'))
-      .filter((x) => x.minutes >= IDLE_LIMIT && (u.role === 'admin' || x.team_leader_id === u.team_leader_id))
+      .filter((x) => x.minutes >= IDLE_LIMIT)
       .map((x) => ({ id: x.user_id, name: x.full_name, team: x.team_leader_id, minutes: x.minutes }));
     return [200, { list: list.sort((x, y) => y.minutes - x.minutes) }];
   }

@@ -8,7 +8,7 @@ import { loadForecast, mergeGroups, renderForecast, alertForecast } from './fore
 import { setupScorecard } from './scorecard.js';
 
 const $ = (id) => document.getElementById(id);
-const ctx = await requireSession('admin');
+const ctx = await requireSession(['admin', 'leader']);
 if (!ctx) await new Promise(() => {}); // yönlendirme sürerken dur
 const { client, session, user: me } = ctx;
 

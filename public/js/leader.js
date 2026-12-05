@@ -9,7 +9,8 @@ import { loadForecast, mergeGroups, renderForecast, alertForecast } from './fore
 import { setupScorecard } from './scorecard.js';
 
 const $ = (id) => document.getElementById(id);
-const ctx = await requireSession('leader');
+// Takım liderleri artık yönetici panelini kullanır; bu sayfa oraya yönlendirir
+const ctx = await requireSession('takim-kapali');
 if (!ctx) await new Promise(() => {}); // yönlendirme sürerken dur
 const { client } = ctx;
 

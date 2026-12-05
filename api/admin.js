@@ -349,7 +349,13 @@ const actions = {
     const ids = [...new Set(b.user_ids.map((x) => uuid(x)))];
     const found = check(await adminClient().from('users').select('id, username').in('id', ids).eq('role', 'expert').eq('active', true));
     if (!found.length) throw new HttpError(404, 'Alıcı bulunamadı');
-    check(await adminClient().from('feedback').insert(found.map((u) => ({ user_id: u.id, sender_id: me.id, sender_name: me.username, message }))));
+    // Gönderen: takım lideri kendi adıyla (takım adı), yönetici kullanıcı adıyla görünür
+    let senderName = me.username;
+    if (me.role === 'leader' && me.team_leader_id) {
+      const t = check(await adminClient().from('team_leaders').select('name').eq('id', me.team_leader_id).maybeSingle());
+      if (t?.name) senderName = t.name;
+    }
+    check(await adminClient().from('feedback').insert(found.map((u) => ({ user_id: u.id, sender_id: me.id, sender_name: senderName, sender_role: me.role, message }))));
     return { result: { sent: found.length }, audit: { to: found.length === 1 ? found[0].username : `${found.length} kullanıcı`, message: message.slice(0, 120) } };
   },
 

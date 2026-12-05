@@ -143,7 +143,8 @@ export async function getCaller(req) {
 
 export async function requireAdmin(req) {
   const u = await getCaller(req);
-  if (u.role !== 'admin') throw new HttpError(403, 'Bu işlem yalnızca yönetici içindir');
+  // Takım liderleri normal yönetici yetkilerine sahiptir (üst yönetici işlemleri ayrıca is_super ile korunur)
+  if (u.role !== 'admin' && u.role !== 'leader') throw new HttpError(403, 'Bu işlem yalnızca yönetici içindir');
   return u;
 }
 
