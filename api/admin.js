@@ -328,6 +328,7 @@ const actions = {
 
   // Resmi rapora eşitle: raporu olan günlerde raporda adı geçen uzmanların adetleri resmi adede çekilir
   async sync_official(me, b) {
+    if (!me.is_super) throw new HttpError(403, 'Oranları düzelt yalnızca üst yönetici içindir');
     const from = isoDate(b.from);
     const to = isoDate(b.to);
     if (to < from) throw new HttpError(400, 'Geçersiz tarih aralığı');
@@ -338,7 +339,7 @@ const actions = {
       ids = b.user_ids.map((x) => uuid(x));
       if (!ids.length) return { result: { users_changed: 0, cells_changed: 0 }, noAudit: true };
     }
-    const rows = check(await adminClient().rpc('admin_sync_official', { p_admin: me.id, p_from: from, p_to: to, p_users: ids }));
+    const rows = check(await adminClient().rpc('admin_sync_official', { p_admin: me.id, p_from: from, p_to: to, p_users: ids, p_sender: me.username }));
     const r = rows?.[0] || { users_changed: 0, cells_changed: 0 };
     return { result: r, audit: { from, to, users: r.users_changed, cells: r.cells_changed } };
   },

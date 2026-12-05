@@ -416,6 +416,7 @@ async function renderReport() {
     $('r-day').value = d; $('r-month').value = d.slice(0, 7);
     $('r-last').textContent = last[0] ? `Son yükleme: ${last[0].filename} · ${fmtDateTime(last[0].uploaded_at)}` : 'Henüz rapor yüklenmedi';
   }
+  $('r-sync').classList.toggle('hidden', !isSuper);
   fillSelect($('r-team'), [{ v: '', l: 'Tümü' }, ...teams.map((t) => ({ v: t.id, l: t.name })), { v: NO_TEAM, l: '(Takımı yok)' }]);
   let from; let to;
   if (rPeriod === 'day') { from = to = $('r-day').value || istanbulToday(); } else { ({ from, to } = monthRange($('r-month').value || istanbulToday().slice(0, 7))); }
@@ -467,12 +468,12 @@ $('r-sync').addEventListener('click', async () => {
   const diffs = rLast.list.filter((p) => ITEMS.some((i) => p.site[i.code] !== p.off[i.code]));
   if (!diffs.length) return toast('Site verileri zaten resmi raporla aynı', 'success');
   const period = rLast.from === rLast.to ? fmtLong(rLast.from) : `${fmtShort(rLast.from)}–${fmtShort(rLast.to)}`;
-  if (!await modal({ title: 'Oranları düzelt', message: `${period} için resmi rapordan farklı olan ${diffs.length} uzmanın site adetleri resmi rapora eşitlenecek. Fark, yönetici düzeltmesi olarak eklenir (GSM kayıtları silinmez). Raporda adı geçmeyen uzmanlara dokunulmaz. Devam edilsin mi?`, ok: 'Düzelt' })) return;
+  if (!await modal({ title: 'Oranları düzelt', message: `${period} için resmi rapordan farklı olan ${diffs.length} uzmanın site adetleri resmi rapora eşitlenecek. Fark, yönetici düzeltmesi olarak eklenir (GSM kayıtları silinmez) ve her uzmana düzeltilen her gün için ayrı geri bildirim gider. Raporda adı geçmeyen uzmanlara dokunulmaz. Devam edilsin mi?`, ok: 'Düzelt' })) return;
   const btn = $('r-sync');
   btn.disabled = true;
   try {
     const { result } = await adminApi('sync_official', { from: rLast.from, to: rLast.to, user_ids: rLast.team ? rLast.list.map((p) => p.u.id) : undefined });
-    toast(result.cells_changed ? `${result.users_changed} uzmanda ${result.cells_changed} adet düzeltildi` : 'Düzeltilecek fark bulunamadı', 'success');
+    toast(result.cells_changed ? `${result.users_changed} uzmanda ${result.cells_changed} adet düzeltildi, uzmanlara geri bildirim gönderildi` : 'Düzeltilecek fark bulunamadı', 'success');
     await renderReport();
   } catch (e) { toast(e.message, 'error'); } finally { btn.disabled = false; }
 });
