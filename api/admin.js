@@ -354,13 +354,23 @@ const actions = {
     const found = check(await adminClient().from('users').select('id, username').in('id', ids).eq('role', 'expert').eq('active', true));
     if (!found.length) throw new HttpError(404, 'Alıcı bulunamadı');
     // Gönderen: takım lideri kendi adıyla (takım adı), yönetici kullanıcı adıyla görünür
-    let senderName = me.username;
+    let senderName = me.username; let senderRole = me.role;
     if (me.role === 'leader' && me.team_leader_id) {
       const t = check(await adminClient().from('team_leaders').select('name').eq('id', me.team_leader_id).maybeSingle());
       if (t?.name) senderName = t.name;
     }
-    check(await adminClient().from('feedback').insert(found.map((u) => ({ user_id: u.id, sender_id: me.id, sender_name: senderName, sender_role: me.role, message }))));
-    return { result: { sent: found.length }, audit: { to: found.length === 1 ? found[0].username : `${found.length} kullanıcı`, message: message.slice(0, 120) } };
+    // Üst yönetici gönderen adını seçebilir: kendi adı, "Yönetici" ya da bir takım lideri
+    if (b.sender) {
+      if (!me.is_super) throw new HttpError(403, 'Gönderen seçimi yalnızca üst yönetici içindir');
+      if (b.sender === 'genel') { senderName = 'Yönetici'; senderRole = 'admin'; }
+      else {
+        const t = check(await adminClient().from('team_leaders').select('name').eq('id', uuid(b.sender)).maybeSingle());
+        if (!t?.name) throw new HttpError(404, 'Takım lideri bulunamadı');
+        senderName = t.name; senderRole = 'leader';
+      }
+    }
+    check(await adminClient().from('feedback').insert(found.map((u) => ({ user_id: u.id, sender_id: me.id, sender_name: senderName, sender_role: senderRole, message }))));
+    return { result: { sent: found.length }, audit: { to: found.length === 1 ? found[0].username : `${found.length} kullanıcı`, sender: senderName, message: message.slice(0, 120) } };
   },
 
   // Giriş kilitleri: son 15 dakikada kullanıcı başına 5, ağ (IP) başına 25 hatalı deneme girişi kilitler

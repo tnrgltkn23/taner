@@ -949,6 +949,9 @@ function fbFill() {
   fillSelect($('fb-team'), teamOpts);
   const keep = teamFilter($('fb-team').value);
   fillSelect($('fb-user'), [{ v: '', l: 'Herkes (seçili takım)' }, ...users.filter((u) => u.active && keep(u)).map((u) => ({ v: u.id, l: u.username }))]);
+  $('fb-sender-lbl').classList.toggle('hidden', !isSuper);
+  $('fb-sender').classList.toggle('hidden', !isSuper);
+  if (isSuper) fillSelect($('fb-sender'), [{ v: '', l: `${me.username} (kendi adım)` }, { v: 'genel', l: 'Yönetici' }, ...teams.map((t) => ({ v: t.id, l: `${t.name} (takım lideri)` }))]);
   const n = fbRecipients().length;
   $('fb-count').textContent = `${n} kullanıcıya gönderilecek`;
 }
@@ -962,7 +965,7 @@ $('fb-form').addEventListener('submit', async (ev) => {
   if (!message) return toast('Mesaj yazın', 'error');
   if (ids.length > 1 && !await modal({ title: 'Geri bildirim gönder', message: `Mesaj ${ids.length} kullanıcıya gönderilecek. Devam edilsin mi?`, ok: 'Gönder' })) return;
   try {
-    const { result } = await adminApi('send_feedback', { user_ids: ids, message });
+    const { result } = await adminApi('send_feedback', { user_ids: ids, message, sender: isSuper ? $('fb-sender').value || undefined : undefined });
     toast(`Geri bildirim ${result.sent} kullanıcıya gönderildi`, 'success');
     $('fb-msg').value = '';
     await renderFeedback();
