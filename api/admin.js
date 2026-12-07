@@ -205,6 +205,7 @@ const actions = {
   // Resmi rapor: tarayıcı Excel'i kişi × gün × kalem toplamlarına indirger; burada kaydedilir.
   // Yüklenen günlerin eski resmi verisi silinip yenisiyle değiştirilir (düzeltilmiş rapor yüklenebilir).
   async upload_official(me, b) {
+    if (!me.is_super) throw new HttpError(403, 'Resmi rapor yalnızca üst yönetici içindir');
     const filename = String(b.filename || 'rapor').slice(0, 200);
     const rows = Array.isArray(b.rows) ? b.rows : [];
     if (!rows.length || rows.length > 50000) throw new HttpError(400, 'Raporda aktarılacak satır bulunamadı');

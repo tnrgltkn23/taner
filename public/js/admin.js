@@ -67,7 +67,7 @@ async function loadBase() {
   settings = unwrap(s);
   teams = unwrap(t);
   leaders = unwrap(l);
-  if (m) { isSuper = Boolean(unwrap(m)?.is_super); $('tab-logins').classList.toggle('hidden', !isSuper); }
+  if (m) { isSuper = Boolean(unwrap(m)?.is_super); $('tab-logins').classList.toggle('hidden', !isSuper); $('tab-report').classList.toggle('hidden', !isSuper); }
   firstLoad = false;
   $('maint-badge').classList.toggle('hidden', !settings.maintenance);
   $('mola-maint-badge').classList.toggle('hidden', !settings.mola_maintenance);
@@ -408,6 +408,7 @@ const R_COLS = [
 const ptDiff = (a, b) => (a === null || b === null ? '' : `${a - b >= 0 ? '+' : '−'}${fmt1((a - b) * 100)}`);
 
 async function renderReport() {
+  if (!isSuper) return;
   const { agreement, flags } = await import('./report.js');
   if (!rDefaultSet) {
     rDefaultSet = true;
