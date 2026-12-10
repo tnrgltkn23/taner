@@ -215,6 +215,7 @@ async function renderHome() {
 // tıklayarak sıralanır; bugün son veri giren 5 kullanıcı yeşilden sarıya renklenir.
 $('d-team').addEventListener('change', () => { fillUserSelects(); renderDaily().catch((e) => toast(e.message, 'error')); });
 $('d-user').addEventListener('change', () => renderDaily().catch((e) => toast(e.message, 'error')));
+$('d-day').addEventListener('change', () => renderDaily().catch((e) => toast(e.message, 'error')));
 let dSort = { key: 'name', dir: 1 };
 const COLS = [
   ...ITEMS.map((i) => ({ key: i.code, label: i.label })),
@@ -240,11 +241,15 @@ $('i-day').addEventListener('change', () => idleLog().catch((e) => toast(e.messa
 const idleLog = () => renderIdleLog($('i-table'), client, $('i-day').value || istanbulToday(), users.filter(teamFilter($('d-team').value)), teamName);
 
 async function renderDaily() {
-  const day = istanbulToday();
+  const today = istanbulToday();
+  $('d-day').max = today;
+  if (!$('d-day').value || $('d-day').value > today) $('d-day').value = today;
+  const day = $('d-day').value;
+  const isToday = day === today;
   idleLog().catch((e) => toast(e.message, 'error'));
   const uid = $('d-user').value;
   const teamSel = $('d-team').value;
-  $('d-title').textContent = `${fmtLong(day)} — bugüne ait skorlar`;
+  $('d-title').textContent = `${fmtLong(day)} — ${isToday ? 'bugüne' : 'o güne'} ait skorlar`;
 
   if (!uid) {
     // Tümü: GSM yok, kullanıcı bazında toplam adet ve oranlar
@@ -274,7 +279,7 @@ async function renderDaily() {
       const hl = rank.has(x.id) ? ` hl hl-${rank.get(x.id)}` : '';
       body += `<tr><td class="left${hl}"><b>${esc(x.name)}</b>${rank.has(x.id) ? ` <span class="small muted">#${rank.get(x.id) + 1}</span>` : ''}</td><td class="left small${hl}">${x.last ? fmtTime(x.last) : '—'}</td>${ITEMS.map((i) => `<td class="num">${x.t[i.code]}</td>`).join('')}${rateCells(x.t)}${totalCells(x.t)}</tr>`;
     }
-    if (!list.length) body = `<tr><td colspan="12" class="empty">Bugün ${teamSel ? 'bu takımda ' : ''}henüz veri girilmedi.</td></tr>`;
+    if (!list.length) body = `<tr><td colspan="12" class="empty">${isToday ? 'Bugün' : 'Bu gün'} ${teamSel ? 'bu takımda ' : ''}${isToday ? 'henüz ' : ''}veri girilmedi.</td></tr>`;
     body += `<tr class="total"><td class="left">GENEL TOPLAM</td><td></td>${ITEMS.map((i) => `<td class="num">${all[i.code]}</td>`).join('')}${rateCells(all)}${totalCells(all)}</tr>`;
     $('d-table').innerHTML = `<thead><tr>${sortTh('name', 'Kullanıcı', true)}${sortTh('last', 'Son veri', true)}${COLS.map((cl) => sortTh(cl.key, cl.label)).join('')}</tr></thead><tbody>${body}</tbody>`;
     $('d-last').textContent = `${list.length} kullanıcı veri girdi`;
@@ -298,7 +303,7 @@ async function renderDaily() {
       ${ITEMS.map((i) => `<td class="num">${i.code === r.item ? (r.delta > 0 && adj ? '+' : '') + r.delta : ''}</td>`).join('')}<td></td><td></td><td></td><td></td>
       <td><button class="btn sm danger" data-del="${r.id}">Sil</button></td></tr>`;
   }
-  if (!rows.length) body = '<tr><td colspan="13" class="empty">Bu kullanıcı bugün veri girmedi.</td></tr>';
+  if (!rows.length) body = `<tr><td colspan="13" class="empty">Bu kullanıcı ${isToday ? 'bugün' : 'bu gün'} veri girmedi.</td></tr>`;
   body += `<tr class="total"><td class="left" colspan="2">GENEL TOPLAM</td>${ITEMS.map((i) => `<td class="num editable" data-edit="${i.code}" data-val="${t[i.code]}" title="Düzeltmek için tıklayın">${t[i.code]}</td>`).join('')}${rateCells(t)}${totalCells(t)}<td></td></tr>`;
   $('d-table').innerHTML = `<thead><tr><th class="left">Saat</th><th class="left">Gsm No</th>${COLS.map((cl) => `<th>${esc(cl.label)}</th>`).join('')}<th></th></tr></thead><tbody>${body}</tbody>`;
   const u = users.find((x) => x.id === uid);
@@ -321,7 +326,7 @@ $('d-table').addEventListener('click', async (ev) => {
     try { await adminApi('delete_entry', { id: Number(del.dataset.del) }); toast('Kayıt silindi', 'success'); } catch (e) { toast(e.message, 'error'); }
     refresh();
   } else if (ed && uid) {
-    editCount(uid, istanbulToday(), ed.dataset.edit, Number(ed.dataset.val));
+    editCount(uid, $('d-day').value || istanbulToday(), ed.dataset.edit, Number(ed.dataset.val));
   }
 });
 
