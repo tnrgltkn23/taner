@@ -29,7 +29,7 @@ export function setupIdle({ client, team }) {
   function notify(text) {
     if (!supported || Notification.permission !== 'granted' || (!document.hidden && document.hasFocus())) return;
     try {
-      const n = new Notification('Kayıt girilmiyor', { body: text, icon: '/img/favicon-64.png', tag: 'uht-idle', renotify: true });
+      const n = new Notification('Kayıt girilmiyor', { body: text, icon: '/img/favicon-64.png?v=2', tag: 'uht-idle', renotify: true });
       n.onclick = () => { window.focus(); ul.hidden = false; toggle.setAttribute('aria-expanded', 'true'); n.close(); };
     } catch { /* telefon tarayıcıları sayfadan bildirim açtırmaz */ }
   }

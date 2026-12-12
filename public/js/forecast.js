@@ -96,6 +96,6 @@ export function alertForecast(rows, T) {
   const text = `Hedefin altında (Post Pre ${pct(T.pp)}, Savedesk ${pct(T.sd)}): ${list.join(' · ')}`;
   toast(text, 'error', { ms: 12000 });
   if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || !document.hasFocus())) {
-    try { new Notification('Hedef takibi', { body: text, icon: '/img/favicon-64.png', tag: 'uht-fc', renotify: true }); } catch { /* desteklenmiyor */ }
+    try { new Notification('Hedef takibi', { body: text, icon: '/img/favicon-64.png?v=2', tag: 'uht-fc', renotify: true }); } catch { /* desteklenmiyor */ }
   }
 }
