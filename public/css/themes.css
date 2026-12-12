@@ -1,20 +1,9 @@
-/* Denenebilir temalar. <html data-theme="…"> js/theme.js tarafından konur; tema yoksa bu dosya hiçbir şeyi değiştirmez.
-   Önce temaların renkleri, sonra sabit renkleri değişkene bağlayan ortak kurallar, en sonda her temanın düzeni gelir. */
+/* Pusula teması. <html data-theme="pusula"> ile açılır; app.css ve mola stillerinin üstüne gelir. */
 @font-face { font-family: Gilroy; src: url('/relief/gilroy-medium.ttf'); font-weight: 400 500; font-display: swap; }
 @font-face { font-family: Gilroy; src: url('/relief/gilroy-bold.ttf'); font-weight: 600 700; font-display: swap; }
 @font-face { font-family: Gilroy; src: url('/relief/gilroy-extrabold.ttf'); font-weight: 800; font-display: swap; }
 
 /* ================= Renkler ================= */
-html[data-theme=tabela], html[data-theme=tabela] body {
-  color-scheme: dark;
-  --brand: #ffc233; --on-brand: #1d1603; --brand-hover: #ffd26a; --brand-soft: #34406a; --hot: #ffc233;
-  --navy: #eaf0ff; --navy-2: #c9d6f7; --navy-soft: #34406a; --block: #0b1734; --on-block: #eaf0ff; --block-muted: #a9b8de;
-  --green: #ffc233; --green-dark: #ffd26a; --bg: #13224a; --surface: #1b2d5c; --surface-2: #233769; --head: #15264f; --border: #34497f;
-  --line: #34497f; --text: #eaf0ff; --muted: #adbbdf; --side: #0b1734; --side-ink: #adbbdf; --side-hover: rgba(255, 255, 255, .08);
-  --ok: #74e0a2; --ok-soft: #1d4a56; --red: #ffa39c; --red-soft: #4d3056; --amber: #ffdc8f; --amber-soft: #4a4553;
-  --radius: 4px; --ctl: 3px; --shadow: none; --up: #74e0a2; --down: #ffa39c;
-  --face: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif; --display: var(--face);
-}
 html[data-theme=pusula], html[data-theme=pusula] body {
   --brand: #52baaa; --on-brand: #0b2d28; --brand-hover: #6fcbbd; --brand-soft: #def3ef; --hot: #0d7263;
   --navy: #2c3d3b; --navy-2: #3b504d; --navy-soft: #def3ef; --block: #0f5e53; --on-block: #fff; --block-muted: #c2e6df;
@@ -23,24 +12,6 @@ html[data-theme=pusula], html[data-theme=pusula] body {
   --ok: #1b7743; --ok-soft: #e0f4e6; --red: #bf2f3d; --red-soft: #fce8ea; --amber: #7d5300; --amber-soft: #fff2d2;
   --radius: 24px; --ctl: 999px; --shadow: 0 10px 30px rgba(15, 94, 83, .07); --up: #a4f0c4; --down: #ffc9c9; --gauge: #8fe3d5;
   --face: Gilroy, "Segoe UI", system-ui, sans-serif; --display: var(--face);
-}
-html[data-theme=aksam], html[data-theme=aksam] body {
-  --brand: #1d5a4c; --on-brand: #fff; --brand-hover: #2a7463; --brand-soft: #e1e6fd; --hot: #a82a62;
-  --navy: #173f37; --navy-2: #1d5a4c; --navy-soft: #e1e6fd; --block: #1d5a4c; --on-block: #fff; --block-muted: #c8e0d9;
-  --green: #1d5a4c; --green-dark: #2a7463; --bg: #eef0fc; --surface: #fff; --surface-2: #f5f6fe; --head: #e6e9fb; --border: #d6daf2;
-  --line: #d6daf2; --text: #1e2b3a; --muted: #586079; --side: transparent; --side-ink: #fff; --side-hover: rgba(255, 255, 255, .2);
-  --ok: #17753f; --ok-soft: #def3e5; --red: #bb2740; --red-soft: #fde5ea; --amber: #7d5300; --amber-soft: #fff1d0;
-  --radius: 14px; --ctl: 10px; --shadow: 0 6px 22px rgba(64, 74, 140, .09); --up: #a5f0c3; --down: #ffc4d0; --gauge: #ff9cc3;
-  --face: Inter, "Segoe UI", system-ui, sans-serif; --display: "Playfair Display", Georgia, serif;
-}
-html[data-theme=kobalt], html[data-theme=kobalt] body {
-  --brand: #1d46d6; --on-brand: #fff; --brand-hover: #3259e2; --brand-soft: #e0e8ff; --hot: #1d46d6;
-  --navy: #14256b; --navy-2: #1d46d6; --navy-soft: #e0e8ff; --block: #14256b; --on-block: #fff; --block-muted: #c3cef7;
-  --green: #1d46d6; --green-dark: #3259e2; --bg: #fff; --surface: #fff; --surface-2: #f2f5fe; --head: #fff; --border: #cdd7f5;
-  --line: #cdd7f5; --text: #101a3a; --muted: #525f88; --side: #1d46d6; --side-ink: #dbe4ff; --side-hover: rgba(255, 255, 255, .14);
-  --ok: #14713c; --ok-soft: #def4e6; --red: #c01f38; --red-soft: #fde6ea; --amber: #7a5200; --amber-soft: #fff1c9;
-  --radius: 8px; --ctl: 6px; --shadow: none; --up: #93efb9; --down: #ffc0c9; --gauge: #ffd23f;
-  --face: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
 }
 
 /* ================= Ortak: sabit renkleri değişkenlere bağla ================= */
@@ -92,7 +63,6 @@ html[data-theme] body.app .lock-bar .lock-title { color: var(--red); }
 /* İkna Rehberi */
 html[data-theme] body.guide .guide-top { background: var(--block); color: var(--on-block); border-radius: var(--radius); }
 html[data-theme] body.guide .guide-top p { color: var(--block-muted); }
-html[data-theme]:is([data-theme=aksam], [data-theme=kobalt]) body.guide .guide-top .btn.green { background: var(--gauge); border-color: var(--gauge); color: var(--navy); }
 html[data-theme] body.guide :is(.video-card, .lesson) { background: var(--surface); border-radius: var(--radius); }
 /* Giriş */
 html[data-theme] body.login-page .login-wrap { background: var(--surface); }
@@ -105,26 +75,6 @@ html[data-theme] body.login-page label.field input { border-radius: min(var(--ct
 html[data-theme] body.login-page label.field input:focus { border-color: var(--brand); outline-color: color-mix(in srgb, var(--brand) 35%, transparent); }
 html[data-theme] body.login-page .btn.green { border-radius: var(--ctl); }
 html[data-theme] body.login-page .login-wrap::after { font-family: var(--display); }
-
-/* ================= Skor Tabelası: rakamlar ışıklı tabela gibi ================= */
-html[data-theme=tabela] body.app { font-size: 16px; }
-html[data-theme=tabela] body.app .work-head h1 { font-size: 34px; font-stretch: 75%; font-weight: 600; letter-spacing: 0; }
-html[data-theme=tabela] body.app :is(.kpi .val, .counter .value, .rate-box .val, .target-card .t b, .target-card .targets > .t b) { font-stretch: 75%; font-weight: 600; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
-html[data-theme=tabela] body.app :is(.kpi, .rate-box, .counter) { background: var(--block); border-color: var(--border); border-radius: var(--radius); }
-html[data-theme=tabela] body.app :is(.side-nav button, .side-link, .pill, th) { border-radius: 3px; }
-html[data-theme=tabela] body.app .kpi { border-bottom: 4px solid var(--border); }
-html[data-theme=tabela] body.app .kpi .val { font-size: 52px; line-height: 1; color: var(--brand); }
-html[data-theme=tabela] body.app .counter .value { font-size: 52px; line-height: .95; color: var(--brand); }
-html[data-theme=tabela] body.app .rate-box .val { font-size: 42px; line-height: 1; }
-html[data-theme=tabela] body.app :is(.kpi, .rate-box).ok { border-color: var(--ok); }
-html[data-theme=tabela] body.app :is(.kpi, .rate-box).low { border-color: var(--red); }
-html[data-theme=tabela] body.app :is(.kpi, .rate-box).ok .val { color: var(--ok); }
-html[data-theme=tabela] body.app :is(.kpi, .rate-box).low .val { color: var(--red); }
-html[data-theme=tabela] body.app .target-card .targets > .t b { font-size: 44px; line-height: 1; }
-html[data-theme=tabela] body.app .target-card .t-col .goal-note:not(.up) { color: var(--brand); }
-html[data-theme=tabela] body.app .meter { height: 12px; border-radius: 0; }
-html[data-theme=tabela] body.app .meter i { border-radius: 0; -webkit-mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); }
-html[data-theme=tabela] body.app td.num { font-size: 16px; }
 
 /* ================= Pusula: markanın turkuazı, beyaz yüzen menü, yuvarlak hatlar ================= */
 html[data-theme=pusula] body.app .card { border-color: transparent; }
@@ -140,53 +90,6 @@ html[data-theme=pusula] body.app :is(.side-nav button, .side-link) { border-radi
 @media (min-width: 901px) {
   html[data-theme=pusula] body.app { grid-template-columns: 252px minmax(0, 1fr); }
   html[data-theme=pusula] body.app .side { top: 16px; height: calc(100vh - 32px); margin: 16px 0 16px 16px; border-radius: 28px; box-shadow: var(--shadow); padding: 20px 14px; }
-}
-
-/* ================= Akşam Manzarası: menü üstte, manzaranın içinde ================= */
-html[data-theme=aksam] body.app { display: block; }
-html[data-theme=aksam] body.app .side {
-  position: relative; height: auto; flex-direction: row; align-items: center; gap: 8px 14px; overflow: visible;
-  padding: 16px max(28px, calc((100vw - 1424px) / 2)) 104px; text-shadow: 0 1px 8px rgba(13, 22, 66, .55);
-  background: linear-gradient(180deg, rgba(21, 32, 84, .62), rgba(21, 32, 84, .34) 55%, transparent 80%), url('/portal/dusk-open.webp') center 72% / cover no-repeat, #5b82ff;
-}
-html[data-theme=aksam] body.app .side-logo { padding: 0 10px 0 0; }
-html[data-theme=aksam] body.app .side-nav { flex-direction: row; flex-wrap: wrap; flex: 1; gap: 2px; }
-html[data-theme=aksam] body.app :is(.side-nav button, .side-link) { width: auto; gap: 8px; padding: 9px 12px; font-weight: 600; }
-html[data-theme=aksam] body.app .side-nav button.active { background: #fff; color: #173f37; text-shadow: none; }
-html[data-theme=aksam] body.app .side-foot { margin: 0 0 0 auto; padding: 0; border: 0; display: flex; }
-html[data-theme=aksam] body.app .work { position: relative; margin-top: -72px; z-index: 31; background: var(--bg); border-radius: 24px 24px 0 0; }
-html[data-theme=aksam] body.app .work-head { max-width: 1480px; padding: 20px 28px 4px; }
-html[data-theme=aksam] body.app .work-head h1 { font-size: 34px; font-weight: 600; letter-spacing: -.3px; }
-html[data-theme=aksam] body.app :is(.card-head h2, .group h2, .section-title) { font-size: 20px; font-weight: 600; }
-html[data-theme=aksam] body.login-page .login-wrap::before { background: linear-gradient(200deg, rgba(21, 32, 84, .1), rgba(21, 32, 84, .55)), url('/portal/dusk-open.webp') 30% 67% / cover no-repeat; }
-@media (max-width: 900px) {
-  html[data-theme=aksam] body.app .side { flex-wrap: wrap; padding: 10px 12px 60px; }
-  html[data-theme=aksam] body.app .side-nav { flex-wrap: nowrap; flex: none; }
-  html[data-theme=aksam] body.app .work { margin-top: -40px; }
-  html[data-theme=aksam] body.app .work-head { padding: 16px 14px 0; }
-}
-
-/* ================= Kobalt: dar simge menüsü, sıkı tablolar; ekrana en çok veri sığar ================= */
-html[data-theme=kobalt] body.app { font-size: 14px; }
-html[data-theme=kobalt] body.app .side-nav button.active { background: #ffd23f; color: #14256b; }
-html[data-theme=kobalt] body.app .work-head h1 { font-size: 24px; }
-html[data-theme=kobalt] body.app th { border-radius: 0; border-bottom: 2px solid var(--navy); color: var(--navy); padding: 7px 6px; }
-html[data-theme=kobalt] body.app td { padding: 5px 6px; }
-html[data-theme=kobalt] body.app .kpi { padding: 12px 16px; }
-html[data-theme=kobalt] body.app .kpi .val { font-size: 28px; }
-html[data-theme=kobalt] body.app .kpis { gap: 8px; }
-html[data-theme=kobalt] body.app .card { padding: 16px; }
-html[data-theme=kobalt] body.app .meter { height: 6px; }
-@media (min-width: 901px) {
-  html[data-theme=kobalt] body.app { grid-template-columns: 96px minmax(0, 1fr); }
-  html[data-theme=kobalt] body.app .side { padding: 14px 6px; gap: 4px; scrollbar-width: none; }
-  html[data-theme=kobalt] body.app .side-logo { justify-content: center; padding: 0 0 8px; }
-  html[data-theme=kobalt] body.app .side-logo span { display: none; }
-  html[data-theme=kobalt] body.app .side-logo img { height: 52px; }
-  html[data-theme=kobalt] body.app :is(.side-nav button, .side-link) { position: relative; flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 12px; line-height: 1.15; text-align: center; border-radius: 8px; }
-  html[data-theme=kobalt] body.app .nav-badge { position: absolute; top: 2px; right: 10px; }
-  html[data-theme=kobalt] body.app .work-head { padding: 16px 24px 0; max-width: none; }
-  html[data-theme=kobalt] body.app main { padding: 14px 24px 90px; max-width: none; }
 }
 
 /* ================= Mola ekranları (yönetici sayfasındaki çerçeve) ================= */
@@ -211,22 +114,3 @@ html[data-theme].embed .admin-page .admin-plan-table td:nth-child(6) { backgroun
 html[data-theme].embed .admin-page .admin-plan-table td.active-time { background: var(--brand) !important; color: var(--on-brand) !important; }
 html[data-theme].embed .admin-page .replan-preview { background: var(--surface-2); border-color: var(--border); }
 html[data-theme].embed .admin-page .import-card { background: var(--surface) !important; }
-
-/* ================= Tema seçici ================= */
-.theme-pick { position: relative; font-size: 14px; }
-.theme-pick summary { list-style: none; cursor: pointer; padding: 7px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-weight: 600; }
-.theme-pick summary::-webkit-details-marker { display: none; }
-.theme-pick summary:focus-visible, .theme-pick label:focus-within { outline: 2px solid var(--hot, #c2410c); outline-offset: 2px; }
-.theme-pick fieldset { position: absolute; right: 0; top: calc(100% + 8px); z-index: 70; width: min(330px, calc(100vw - 28px)); margin: 0; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 18px 50px rgba(10, 20, 50, .28); }
-.theme-pick label { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
-.theme-pick label:hover { background: var(--surface-2); }
-.theme-pick label:has(input:checked) { background: var(--brand-soft); }
-.theme-pick label input { position: absolute; opacity: 0; pointer-events: none; }
-.theme-pick :is(b, small) { display: block; }
-.theme-pick small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
-.theme-swatch { display: flex; flex: none; width: 46px; height: 32px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(20, 30, 60, .2); }
-.theme-swatch i { flex: 1; }
-.theme-pick.on-login { position: fixed; top: 16px; right: 16px; z-index: 70; }
-@media (max-width: 900px) {
-  .theme-pick:not(.on-login) fieldset { position: fixed; inset: auto 14px 14px; width: auto; }
-}
