@@ -5,6 +5,16 @@ const msg = (t) => { $('msg').textContent = t || ''; };
 showEnvBadge($('env'));
 if (new URLSearchParams(location.search).get('e') === 'oturum') msg('Oturumunuz sonlandırıldı. Lütfen tekrar giriş yapın.');
 
+// Kar yağan köy videosu: telefonda, yavaş bağlantıda ve hareket azaltma açıkken yalnız sabit görsel kalır
+const net = navigator.connection;
+if (matchMedia('(min-width: 821px) and (prefers-reduced-motion: no-preference)').matches && !net?.saveData && !/2g|3g/.test(net?.effectiveType || '')) {
+  const v = document.createElement('video');
+  Object.assign(v, { muted: true, loop: true, playsInline: true, src: '/img/giris-koy.mp4?v=1' });
+  v.addEventListener('playing', () => v.classList.add('on'), { once: true });
+  document.querySelector('.login-scene').append(v);
+  v.play().catch(() => {});
+}
+
 // Açık oturum varsa ilgili sayfaya geç
 (async () => {
   try {
