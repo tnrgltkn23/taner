@@ -10,7 +10,7 @@ const net = navigator.connection;
 const phone = matchMedia('(max-width: 820px)').matches;
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !net?.saveData && !(phone ? /2g/ : /2g|3g/).test(net?.effectiveType || '')) {
   const v = document.createElement('video');
-  Object.assign(v, { muted: true, loop: true, playsInline: true, src: phone ? '/img/giris-koy-mobil.mp4?v=1' : '/img/giris-koy.mp4?v=1' });
+  Object.assign(v, { muted: true, loop: true, playsInline: true, src: phone ? '/img/giris-koy-mobil.mp4?v=2' : '/img/giris-koy.mp4?v=1' });
   v.addEventListener('playing', () => v.classList.add('on'), { once: true });
   document.querySelector('.login-scene').append(v);
   v.play().catch(() => {});

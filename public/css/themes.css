@@ -84,7 +84,7 @@ html[data-theme] body.login-page .login-wrap::after { font-family: var(--display
 @media (max-width: 820px) {
   .login-scene { inset: 0 0 auto; height: 160px; }
   .login-scene::after { background: linear-gradient(90deg, rgba(6, 12, 26, .72), rgba(6, 12, 26, .1) 75%); }
-  html[data-theme] body.login-page .login-wrap::before { background: url('/img/giris-koy-mobil.jpg?v=1') 50% 50% / cover no-repeat; }
+  html[data-theme] body.login-page .login-wrap::before { background: url('/img/giris-koy-mobil.jpg?v=2') 50% 50% / cover no-repeat; }
   html[data-theme] body.login-page .login-wrap::after { left: 22px; top: 20px; width: 60%; font-size: 24px; }
 }
 
