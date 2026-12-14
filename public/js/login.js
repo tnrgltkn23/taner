@@ -42,6 +42,7 @@ async function finish(session, role) {
   const client = await getClient();
   const { error } = await client.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
   if (error) throw new Error(error.message);
+  document.dispatchEvent(new Event('giris-tamam')); // kar müziği sussun
   location.replace(homeOf(role));
 }
 

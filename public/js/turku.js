@@ -1,37 +1,36 @@
-// Elazığ'da kar yağarken giriş ekranında türkü: Ender Balkır - Kar mı Yağmış Şu Harput'un Başına (Seyhan Müzik), 0:48–1:50.
-// Ses YouTube'un kendi oynatıcısından gelir. Tarayıcılar sesi ancak sayfaya ilk dokunuştan sonra açar.
-const YT = 'https://www.youtube-nocookie.com', KEY = 'uht-turku-kapali';
-const phone = matchMedia('(max-width: 820px)');
-let box = null, frame = null, played = false;
-const off = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
+// Elazığ'da kar yağarken giriş ekranında çalan müzik: /ses/kar.mp3. Dosya yoksa hiçbir şey görünmez.
+// Dosya 70 saniyeden uzunsa yalnız 0:48–1:50 arası çalar. Tarayıcı sesi engellerse ilk dokunuş ya da tuşla başlar; giriş yapılınca durur.
+const SRC = '/ses/kar.mp3?v=1', FROM = 48, TO = 110, VOLUME = .6, KEY = 'uht-turku-kapali';
+const EVENTS = ['pointerup', 'click', 'keydown'];
+const isOff = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
 const setOff = (v) => { try { if (v) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch { /* gizli pencere */ } };
-const send = (m) => frame?.contentWindow?.postMessage(JSON.stringify({ id: 'turku', channel: 'widget', ...m }), YT);
-const play = () => { if (!played) send({ event: 'command', func: 'playVideo', args: [] }); };
+let audio = null;
 
-function openPlayer() {
-  played = false;
-  frame = document.createElement('iframe');
-  frame.title = "Ender Balkır - Kar mı Yağmış Şu Harput'un Başına"; frame.allow = 'autoplay; encrypted-media'; frame.referrerPolicy = 'strict-origin-when-cross-origin';
-  frame.src = `${YT}/embed/TgKdqtzI3Ig?start=48&end=110&autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
-  frame.addEventListener('load', () => send({ event: 'listening' }));
-  box.classList.add('open'); box.querySelector('div').replaceChildren(frame); box.querySelector('button').textContent = 'Türküyü kapat';
-}
-function closePlayer() {
-  frame = null; box.classList.remove('open'); box.querySelector('div').replaceChildren(); box.querySelector('button').textContent = '♪ Türküyü çal';
-}
 export function turku(snowing) {
-  if (box || !snowing) return;
-  box = document.createElement('aside'); box.className = 'turku'; box.setAttribute('aria-label', 'Kar türküsü');
-  box.innerHTML = '<div></div><button type="button"></button>'; closePlayer();
-  box.querySelector('button').addEventListener('click', () => { if (frame) { setOff(true); closePlayer(); } else { setOff(false); openPlayer(); } });
-  document.querySelector('.login-wrap').append(box);
-  addEventListener('message', (e) => {
-    if (e.origin !== YT || e.source !== frame?.contentWindow) return;
-    try { const m = JSON.parse(e.data), s = m.event === 'onStateChange' ? m.info : m.info?.playerState; if (s === 1) played = true; } catch { /* başka ileti */ }
+  if (audio || !snowing) return;
+  audio = new Audio(); audio.preload = 'auto'; audio.volume = VOLUME;
+  const button = document.createElement('button'); button.type = 'button'; button.className = 'turku';
+  const paint = () => { button.textContent = audio.paused ? '♪ Müziği aç' : '♪ Müziği kapat'; };
+  const long = () => audio.duration > 70;
+  const rewind = () => { audio.currentTime = long() ? FROM : 0; };
+  const play = () => audio.play().then(() => true, () => false);
+
+  const first = async (e) => { if (!button.contains(e.target) && await play()) unlisten(); };
+  const unlisten = () => EVENTS.forEach((t) => removeEventListener(t, first, true));
+  audio.addEventListener('loadedmetadata', async () => {
+    rewind(); paint(); document.querySelector('.login-wrap').append(button);
+    if (isOff() || await play()) return;
+    EVENTS.forEach((t) => addEventListener(t, first, true));
+  }, { once: true });
+  audio.addEventListener('timeupdate', () => {
+    if (!long()) return;
+    audio.volume = VOLUME * Math.min(1, Math.max(0, TO - audio.currentTime) / 2); // son iki saniyede kısılır
+    if (audio.currentTime >= TO) { audio.pause(); rewind(); }
   });
-  // Bilgisayarda kendiliğinden başlar; tarayıcı engellerse ilk tıklama ya da tuşla. Telefonda düğmeyle: yazarken sayfa kaymasın
-  if (off() || phone.matches) return;
-  openPlayer();
-  const first = (e) => { if (box.contains(e.target)) return; play(); if (played || !frame) for (const t of ['click', 'keydown']) removeEventListener(t, first, true); };
-  for (const t of ['click', 'keydown']) addEventListener(t, first, true);
+  for (const t of ['play', 'pause', 'ended']) audio.addEventListener(t, paint);
+  button.addEventListener('click', () => { unlisten(); if (audio.paused) { setOff(false); play(); } else { setOff(true); audio.pause(); } });
+  let resume = false; // sekme arkaya alınınca susar
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { resume = !audio.paused; audio.pause(); } else if (resume) play(); });
+  document.addEventListener('giris-tamam', () => { resume = false; unlisten(); audio.pause(); });
+  audio.src = SRC;
 }
