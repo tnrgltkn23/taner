@@ -163,7 +163,7 @@ html[data-theme=kokpit] body.app .target-card .goal-items { justify-content: cen
 .gauge.ok .gauge-note { background: #1f4a35; color: #a9f2c8; }
 .gauge.low .gauge-note { background: #5a2b25; color: #ffc9c0; }
 .cockpit-mid { text-align: center; color: var(--text); }
-.cockpit-mid img { display: block; margin: 0 auto; width: 112px; height: 112px; object-fit: contain; }
+.cockpit-mid img { display: block; margin: 0 auto; width: 190px; height: 190px; max-width: 100%; object-fit: contain; }
 .cockpit-clock { font-size: 56px; font-weight: 600; line-height: 1.05; min-height: 1.05em; }
 .cockpit-mid dl { margin: 12px 0 0; display: grid; gap: 6px; }
 .cockpit-mid dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--border); padding-top: 6px; }
@@ -172,7 +172,9 @@ html[data-theme=kokpit] body.app .target-card .goal-items { justify-content: cen
 
 /* Uzmanda ekleme tuşları kaydırmadan görünsün: gösterge ekranın boyuna göre küçülür */
 @media (min-width: 821px) { :is(#r-pp, #r-sd) .gauge { max-width: clamp(220px, calc((100vh - 515px) * 1.22), 470px); } }
-@media (min-width: 821px) and (max-height: 780px) { html[data-theme=kokpit] body.app .counter .value { font-size: 42px; } html[data-theme=kokpit] body.app .counters .counter { padding-top: 9px; } html[data-theme=kokpit] body.app .groups .group h2 { margin-bottom: 8px; } .cockpit-mid img { width: 72px; height: 72px; } .cockpit-clock { font-size: 44px; } .gauge-note { font-size: 17px; padding: 5px 12px; white-space: nowrap; } }
+@media (min-width: 821px) and (max-height: 780px) { html[data-theme=kokpit] body.app .counter .value { font-size: 42px; } html[data-theme=kokpit] body.app .counters .counter { padding-top: 9px; } html[data-theme=kokpit] body.app .groups .group h2 { margin-bottom: 8px; } .cockpit-mid img { width: 170px; height: 170px; } .cockpit-clock { font-size: 44px; } .gauge-note { font-size: 17px; padding: 5px 12px; white-space: nowrap; } }
+@media (min-width: 821px) { #r-pp + .cockpit-mid img { width: clamp(72px, calc(100vh - 620px), 190px); height: auto; aspect-ratio: 1; } }
+@media (max-width: 820px) { #r-pp + .cockpit-mid img { width: 88px; height: 88px; } }
 
 /* Uzman: numara alanı ve altı büyük tuş */
 html[data-theme=kokpit] body.app .gsm-bar { flex-wrap: nowrap; padding: 10px 22px; border-radius: 16px; background: #111416; box-shadow: inset 0 3px 14px rgba(0, 0, 0, .55); }
@@ -200,7 +202,7 @@ html[data-theme=kokpit] body.login-page .login-card .seg { --ctl: 11px; }
 @media (max-width: 820px) {
   html[data-theme=kokpit] body.app .target-card .targets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; align-items: start; }
   .cockpit-mid { grid-column: 1 / -1; order: -1; display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-items: center; text-align: left; }
-  .cockpit-mid img { width: 68px; height: 68px; }
+  .cockpit-mid img { width: 104px; height: 104px; }
   .cockpit-clock { font-size: 44px; }
   .cockpit-mid dl { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .cockpit-mid dl div { flex-direction: column-reverse; align-items: flex-start; gap: 0; }
