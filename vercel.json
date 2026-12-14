@@ -92,6 +92,11 @@
   ],
   "redirects": [
     {
+      "source": "/mola/",
+      "destination": "/yonetici",
+      "permanent": false
+    },
+    {
       "source": "/mola/:path*",
       "destination": "/yonetici",
       "permanent": false
