@@ -104,7 +104,7 @@ html[data-theme=pusula] body.app :is(.side-nav button, .side-link) { border-radi
   html[data-theme=pusula] body.app .side { top: 16px; height: calc(100vh - 32px); margin: 16px 0 16px 16px; border-radius: 28px; box-shadow: var(--shadow); padding: 20px 14px; }
 }
 
-/* ================= Kokpit: ibreli göstergeler, ışıklı uzman kutuları, menü altta ================= */
+/* ================= Kokpit: ibreli göstergeler, menü altta ================= */
 html[data-theme=kokpit], html[data-theme=kokpit] body {
   color-scheme: dark;
   --brand: #69d99b; --on-brand: #08261a; --brand-hover: #8ae8b4; --brand-soft: #263f36; --hot: #86e8b1;
@@ -120,7 +120,7 @@ html[data-theme=kokpit] body.app { display: block; min-height: 100vh; background
 html[data-theme=kokpit] body.app main { padding-bottom: 130px; }
 html[data-theme=kokpit] body.app .work-head { padding-top: 18px; }
 html[data-theme=kokpit] body.app .work-head h1 { font-weight: 800; }
-html[data-theme=kokpit] body.app :is(.kpi .val, .counter .value, .cockpit-clock, .cockpit-mid dd, .pilot-val, .gauge text, .gauge-note) { font-family: var(--dial); font-stretch: 75%; font-variant-numeric: tabular-nums; }
+html[data-theme=kokpit] body.app :is(.kpi .val, .counter .value, .cockpit-clock, .cockpit-mid dd, .gauge text, .gauge-note) { font-family: var(--dial); font-stretch: 75%; font-variant-numeric: tabular-nums; }
 html[data-theme=kokpit] body.app .kpi .val { font-size: 42px; font-weight: 600; letter-spacing: 0; line-height: 1; }
 
 /* Menü: ekranın altında sabit */
@@ -174,29 +174,6 @@ html[data-theme=kokpit] body.app .target-card .goal-items { justify-content: cen
 @media (min-width: 821px) { :is(#r-pp, #r-sd) .gauge { max-width: clamp(220px, calc((100vh - 515px) * 1.22), 470px); } }
 @media (min-width: 821px) and (max-height: 780px) { html[data-theme=kokpit] body.app .counter .value { font-size: 42px; } html[data-theme=kokpit] body.app .counters .counter { padding-top: 9px; } html[data-theme=kokpit] body.app .groups .group h2 { margin-bottom: 8px; } .cockpit-mid img { width: 72px; height: 72px; } .cockpit-clock { font-size: 44px; } .gauge-note { font-size: 17px; padding: 5px 12px; white-space: nowrap; } }
 
-/* Uzman kutuları */
-.pilot-team { margin: 16px 0 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
-.pilots { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
-.pilot { border: 1px solid var(--border); border-radius: 14px; padding: 12px 8px 10px; text-align: center; background: linear-gradient(180deg, #2f353a, #24292c); }
-.pilot h4 { margin: 0; font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pilot small { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.25; color: var(--muted); min-height: 2.5em; }
-.lamp { display: block; width: 42px; height: 7px; border-radius: 4px; margin: 0 auto 9px; background: #69d99b; box-shadow: 0 0 13px rgba(105, 217, 155, .55); }
-.pilot.off .lamp { background: #566067; box-shadow: none; }
-.pilot.off .tubes, .pilot.off .pilot-val { opacity: .45; }
-.pilot.alarm { border-color: #b7655a; }
-.pilot.alarm .lamp { background: #ff8a7a; box-shadow: 0 0 15px #ff6a58; animation: lamp 1.4s infinite alternate; }
-.pilot.alarm small { color: var(--red); font-weight: 600; }
-@keyframes lamp { to { opacity: .35; } }
-.tubes { display: flex; justify-content: center; gap: 10px; height: 78px; margin: 9px 0 6px; }
-.tube { position: relative; width: 22px; border-radius: 5px; overflow: hidden; background: repeating-linear-gradient(0deg, #14171a 0 4px, #30363a 4px 6px); }
-.tube i { position: absolute; inset: auto 0 0; background: repeating-linear-gradient(0deg, #ff8a6b 0 4px, transparent 4px 6px); }
-.tube.ok i { background: repeating-linear-gradient(0deg, #69d99b 0 4px, transparent 4px 6px); }
-.tube u { position: absolute; left: 0; right: 0; height: 2px; background: #fff; }
-.pilot-val { display: flex; justify-content: center; gap: 9px; font-size: 17px; }
-.pilot-val b { font-weight: 600; }
-.pilot-val .ok { color: var(--ok); }
-.pilot-val .low { color: var(--red); }
-
 /* Uzman: numara alanı ve altı büyük tuş */
 html[data-theme=kokpit] body.app .gsm-bar { flex-wrap: nowrap; padding: 10px 22px; border-radius: 16px; background: #111416; box-shadow: inset 0 3px 14px rgba(0, 0, 0, .55); }
 html[data-theme=kokpit] body.app .gsm-bar:focus-within { border-color: var(--amber); }
@@ -230,7 +207,6 @@ html[data-theme=kokpit] body.login-page .login-card .seg { --ctl: 11px; }
   .cockpit-mid dt { font-size: 13px; }
   .gauge text.m { font-size: 30px; }
   .gauge-note { width: auto; min-width: 0; padding: 6px 8px; font-size: 15px; }
-  .pilots { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
   html[data-theme=kokpit] body.app .gsm-bar { flex-wrap: wrap; gap: 0; padding: 10px 16px; }
   html[data-theme=kokpit] body.app .gsm-bar #gsm { flex: 1 0 100%; font-size: 36px; letter-spacing: .07em; }
   html[data-theme=kokpit] body.app .gsm-bar #gsm-hint { flex: 1 0 100%; }
@@ -240,7 +216,7 @@ html[data-theme=kokpit] body.login-page .login-card .seg { --ctl: 11px; }
   html[data-theme=kokpit] body.app .counter .value { font-size: 42px; }
   html[data-theme=kokpit] body.app .counter .name { font-size: 13.5px; }
 }
-@media (prefers-reduced-motion: reduce) { .gauge .needle { transition: none; } .pilot.alarm .lamp { animation: none; } html[data-theme=kokpit] body.app .counters .counter { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gauge .needle { transition: none; } html[data-theme=kokpit] body.app .counters .counter { transition: none; } }
 
 /* ================= Mola ekranları (yönetici sayfasındaki çerçeve) ================= */
 html[data-theme].embed, html[data-theme].embed body.admin-page { background: var(--bg) !important; color: var(--text) !important; font-family: var(--face) !important; --primary: var(--brand); --accent: var(--brand); --ink: var(--text); --card: var(--surface); }
@@ -264,3 +240,5 @@ html[data-theme].embed .admin-page .admin-plan-table td:nth-child(6) { backgroun
 html[data-theme].embed .admin-page .admin-plan-table td.active-time { background: var(--brand) !important; color: var(--on-brand) !important; }
 html[data-theme].embed .admin-page .replan-preview { background: var(--surface-2); border-color: var(--border); }
 html[data-theme].embed .admin-page .import-card { background: var(--surface) !important; }
+html[data-theme].embed .admin-page .queue-row :is(span, button) { color: var(--hot) !important; }
+html[data-theme].embed .admin-page .queue-row .queue-error { color: var(--red) !important; }

@@ -1,6 +1,5 @@
-// Kokpit parçaları: ibreli gösterge, ortadaki saat ve uzman lambaları (yönetici, takım lideri, uzman)
-import { ITEMS, rates, pct, esc, emptyTotals } from './common.js';
-import { toTarget } from './coach.js';
+// Kokpit parçaları: ibreli gösterge, ortadaki saat ve sayılar (yönetici, takım lideri, uzman)
+import { pct, esc } from './common.js';
 
 const R0 = -215, SWEEP = 250; // ibrenin başlangıç açısı ve toplam dönüşü (derece)
 const at = (r, q) => { const a = (R0 + r * SWEEP) * Math.PI / 180; return [250 + Math.cos(a) * q, 235 + Math.sin(a) * q].map((n) => n.toFixed(1)); };
@@ -30,28 +29,3 @@ export function startClock(el) {
   tick(); setInterval(tick, 5_000);
 }
 export const statsHtml = (list) => list.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
-
-// 45 dakikadır kayıt girmeyenler: idle.js her denetimde bildirir, lambalar ona göre yanar
-let idle = new Map();
-document.addEventListener('uht:idle', (e) => {
-  idle = new Map(e.detail.map((x) => [String(x.id), x.minutes]));
-  document.querySelectorAll('.pilot[data-id]').forEach(paint);
-});
-function paint(el) {
-  const m = idle.get(el.dataset.id);
-  el.classList.toggle('alarm', m !== undefined);
-  el.querySelector('small').textContent = m !== undefined ? `${m} dakikadır kayıt yok` : el.dataset.note;
-}
-
-/** Uzman kutuları. groups: [{ name, people: [{ id, name, t, last }] }], t: kalem toplamları */
-export function renderPilots(root, groups, target) {
-  const tube = (r, goal) => `<span class="tube ${r === null ? '' : r >= goal ? 'ok' : 'low'}"><i style="height:${Math.min(100, (r || 0) * 100).toFixed(1)}%"></i><u style="bottom:${Math.min(100, goal * 100)}%"></u></span>`;
-  const val = (r, goal) => `<b class="${r === null ? '' : r >= goal ? 'ok' : 'low'}">${pct(r)}</b>`;
-  root.innerHTML = groups.filter((g) => g.people.length).map((g) => `${g.name ? `<h3 class="pilot-team">${esc(g.name)}</h3>` : ''}<div class="pilots">${g.people.map((p) => {
-    const t = p.t || emptyTotals(), r = rates(t), n = ITEMS.reduce((s, i) => s + t[i.code], 0);
-    const left = toTarget(t.pp_ikna, ITEMS.filter((i) => i.group === 'pp').reduce((s, i) => s + t[i.code], 0), target.pp);
-    const note = !n ? 'Bugün kayıt yok' : p.last ? `Son kayıt ${p.last}` : left?.ok ? 'Hedefte' : 'Çalışıyor';
-    return `<article class="pilot${n ? '' : ' off'}" data-id="${esc(p.id)}" data-note="${esc(note)}"><span class="lamp"></span><h4 title="${esc(p.name)}">${esc(p.name)}</h4><div class="tubes" title="Solda Post Pre, sağda Savedesk">${tube(r.pp, target.pp)}${tube(r.sd, target.sd)}</div><div class="pilot-val">${val(r.pp, target.pp)}${val(r.sd, target.sd)}</div><small>${esc(note)}</small></article>`;
-  }).join('')}</div>`).join('');
-  root.querySelectorAll('.pilot[data-id]').forEach(paint);
-}

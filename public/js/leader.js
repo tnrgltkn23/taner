@@ -3,7 +3,7 @@ import {
   requireSession, logout, unwrap, ITEMS, emptyTotals, rates, pct, rateHtml, istanbulToday, fmtShort, fmtLong, fmtTime,
   monthRange, esc, toast, debounce, showEnvBadge, setupTabs, 
 } from './common.js';
-import { gaugeHtml, startClock, statsHtml, renderPilots } from './kokpit.js';
+import { gaugeHtml, startClock, statsHtml } from './kokpit.js';
 import { toTarget } from './coach.js';
 import { setupIdle, renderIdleLog } from './idle.js';
 import { loadForecast, mergeGroups, renderForecast, alertForecast } from './forecast.js';
@@ -62,16 +62,6 @@ const COLS = [
 const val = (x, k) => (k === 'name' ? x.name : k === 'last' ? x.last || '' : k === 'pp' || k === 'sd' ? rates(x.t)[k] ?? -1 : k === 'ikna' ? iknaOf(x.t) : k === 'tr' ? totalRate(x.t) ?? -1 : x.t[k]);
 const th = (key, label, left) => `<th class="sortable${left ? ' left' : ''}${sort.key === key ? ' sorted' : ''}" data-sort="${key}">${esc(label)}${sort.key === key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
 
-// Uzman kutuları: dönem seçiminden bağımsız, her zaman bugünün oranları
-async function updatePilots(today) {
-  const day = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
-  const per = new Map();
-  for (const r of unwrap(await client.rpc('leader_totals', { p_from: today, p_to: today, p_by_day: false, p_by_user: true, p_user: null }))) {
-    if (!per.has(r.user_id)) per.set(r.user_id, emptyTotals());
-    per.get(r.user_id)[r.item] += Number(r.total);
-  }
-  renderPilots($('k-pilots'), [{ name: '', people: users.filter((u) => u.active).map((u) => ({ id: u.id, name: u.username, t: per.get(u.id), last: u.last_entry_at && day(u.last_entry_at) === today ? fmtTime(u.last_entry_at).slice(0, 5) : '' })) }], T());
-}
 startClock($('k-clock'));
 
 async function renderHome() {
@@ -108,7 +98,6 @@ async function renderHome() {
   const dayOf = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   const lastText = (iso) => (!iso ? '—' : dayOf(iso) === today ? fmtTime(iso).slice(0, 5) : fmtShort(dayOf(iso)));
   $('k-stats').innerHTML = statsHtml([['Toplam ikna', iknaOf(all).toLocaleString('tr-TR')], ['Toplam oran', pct(totalRate(all))], ['Veri giren', `${list.filter((x) => totalOf(x.t)).length} / ${list.length}`]]);
-  updatePilots(today).catch(fail);
   $('d-last').textContent = `${list.filter((x) => totalOf(x.t)).length} / ${list.length} uzman veri girdi`;
   $('d-table').innerHTML = `<thead><tr>${th('name', 'Kullanıcı', true)}${th('last', 'Son veri', true)}${COLS.map((c) => th(c.key, c.label)).join('')}</tr></thead><tbody>${
     list.map((x) => `<tr><td class="left"><b>${esc(x.name)}</b></td><td class="left small">${lastText(x.last)}</td>${numCells(x.t)}${rateCells(x.t)}<td class="num"><b>${iknaOf(x.t)}</b></td><td>${pct(totalRate(x.t))}</td></tr>`).join('')

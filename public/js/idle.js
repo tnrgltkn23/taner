@@ -40,7 +40,6 @@ export function setupIdle({ client, team }) {
     const res = await fetch('/api/mola/admin/idle', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
     if (!res.ok) return;
     const { list } = await res.json();
-    document.dispatchEvent(new CustomEvent('uht:idle', { detail: list }));
     box.classList.toggle('hidden', !list.length);
     toggle.textContent = `⏰ ${list.length} kişi ${IDLE_LIMIT} dakikadır kayıt girmedi`;
     ul.innerHTML = list.map((x) => `<li><b>${esc(x.name)}</b><span>${esc(team?.(x) || '')}</span><em>${x.minutes} dk</em></li>`).join('');
