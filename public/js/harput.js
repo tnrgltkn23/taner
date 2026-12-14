@@ -72,14 +72,14 @@ function look() {
   amb = gray(amb, over * .55, 1 - over * .16 - rain * .14 - snow * .08);
   if (s === 'guz') amb = amb.map((v, k) => v * [1 - .07 * step(4, 16, h), 1, 1 + .13 * step(4, 16, h)][k]); // güz görseli gün batımında çekilmiş gibi sıcak
   return { top, hor, lit, dark, amb, night: step(2, -7, h), glow: step(-9, -1, h) * step(13, 2, h) * (1 - over * .75), cover: c, rain, snow: hava?.condition === 'sleet' ? snow * .6 : snow,
-    fog: hava?.fog ? .95 : Math.max(snow * .34, rain * .34, over * .1), sat: 1 - over * .25, wind: clamp((hava?.wind ?? 2.5) / 10, .12, 1), moon: moonPhase(now) };
+    fog: hava?.fog ? .95 : Math.max(snow * .82, rain * .56, over * .1), sat: 1 - over * .25 - snow * .30 - rain * .12, wind: clamp((hava?.wind ?? 2.5) / 10, .12, 1), moon: moonPhase(now) };
 }
 
 // ---------- Gölgelendiriciler ----------
 const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const FS = `precision highp float;
 uniform sampler2D uImg,uMask,uSky,uNoise;uniform vec2 uRes,uOff;uniform vec3 uNear,uBlend,uTop,uHor,uLit,uDark,uAmb,uTile;
-uniform float uS,uT,uNight,uGlow,uFog,uSat,uWind,uFlash,uMoon,uRain,uClear;
+uniform float uS,uT,uNight,uGlow,uFog,uSat,uWind,uFlash,uMoon,uRain,uClear,uSnow;
 const vec2 I=vec2(1672.,941.);
 float mask(vec2 u,vec2 t){return texture2D(uMask,(clamp(u,.002,.998)+t)*.5).r;}
 float sky1(vec2 u,float k){u=vec2(abs(mod(u.x+1.,2.)-1.),clamp(u.y,.0,1.));vec2 t=vec2(mod(k,2.),floor(k/2.));return texture2D(uSky,(clamp(u,.004,.996)+t)*.5).r;}
@@ -135,18 +135,47 @@ void main(){
  if(sk>0.){vec3 s=skyCol(p);if(p.x>780.&&p.x<862.&&p.y>70.&&p.y<250.){vec4 f=flag(p);f.rgb*=mix(uAmb,vec3(.75,.68,.6),uNight);s=mix(s,f.rgb,f.a);dep=mix(1.,.3,f.a);}else dep=mix(dep,1.,sk);col=mix(col,s,sk);}
  if(uFog>.01){float n=texture2D(uNoise,vec2(P.x/900.+uT*.006*(1.+uWind),P.y/520.-uT*.0015)).r*.6+texture2D(uNoise,vec2(P.x/420.-uT*.004,P.y/300.)).r*.4;
   float f=uFog*(.12+dep*.8)*(.62+.7*n);if(sk>.5)f*=.75;col=mix(col,mix(uHor,uLit,.45)*.92,clamp(f,0.,.93));}
+ if(uRain>.01&&nb<1.){ // uzaktaki yağmur perdeleri: rüzgârla kayan, geniş ve yumuşak
+  float sl=uWind*.2;vec2 r=vec2(P.x-P.y*sl,P.y);float c=texture2D(uNoise,vec2(r.x/760.-uT*.035*(.5+uWind),.3+uT*.011+P.y/900.)).r*.6+texture2D(uNoise,vec2(r.x/300.-uT*.05,.7+P.y/420.)).r*.4;
+  float g=uRain*smoothstep(.32,.78,c)*.42*dep*(1.-nb);col=mix(col,mix(uHor,uLit,.6)*.95,clamp(g,0.,.5));}
+ if(uSnow>.01){ // uzaktaki kar perdesi
+  vec2 r=vec2(P.x-uT*(14.+60.*uWind),P.y-uT*26.);float c=texture2D(uNoise,r/vec2(620.,840.)).r*.55+texture2D(uNoise,r/vec2(210.,300.)+.3).r*.45;
+  float g=uSnow*smoothstep(.34,.80,c)*(.10+.46*dep)*(1.-.6*nb);col=mix(col,mix(uHor,uLit,.62),clamp(g,0.,.6));}
  col+=(h21(gl_FragCoord.xy)-.5)/255.;
  gl_FragColor=vec4(col,1.);
 }`;
-// Kar: tek çizim çağrısında noktalar. Yağmur: ince şeritler. İkisi de ekran kartında hesaplanır
-const VSNOW = `attribute vec4 a;uniform vec2 uV;uniform float uT,uWind,uDpr,uN;varying float vA;varying float vB;
-void main(){float z=a.z*a.z,sp=.035+.10*z+.02*a.w;float y=fract(a.y+uT*sp),x=fract(a.x+uT*uWind*(.02+.07*z)+(sin(uT*(.5+a.w)+a.x*40.)*.012+sin(uT*.31+a.w*30.)*.01)*(.4+z));
- float s=2.4+5.4*z+(a.w>.965?9.:0.);vB=a.w>.965?.3:1.;gl_Position=vec4((x*1.1-.05)*2.-1.,1.-(y*1.1-.05)*2.,0.,1.);gl_PointSize=s*uDpr;vA=(.55+.45*z)*uN;}`;
-const FSNOW = 'precision mediump float;varying float vA;varying float vB;uniform vec3 uC;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(uC,vA*vB*smoothstep(1.,.15,d));}';
-const VRAIN = `attribute vec4 a;attribute vec2 c;uniform vec2 uV;uniform float uT,uWind,uN;varying float vA;
-void main(){float z=a.z;float sp=.9+1.1*z;float y=fract(a.y+uT*sp),x=fract(a.x+uT*uWind*.16*sp);float len=14.+30.*z,sl=uWind*.28;
- vec2 p=vec2((x*1.2-.1)*uV.x,(y*1.2-.1)*uV.y);p+=vec2(-sl,-1.)*len*c.y+vec2(c.x*(.45+.5*z),0.);gl_Position=vec4(p.x/uV.x*2.-1.,1.-p.y/uV.y*2.,0.,1.);vA=(.10+.26*z)*(1.-c.y)*uN;}`;
-const FRAIN = 'precision mediump float;varying float vA;uniform vec3 uC;void main(){gl_FragColor=vec4(uC,vA);}';
+// Yağış ekran kartında hesaplanır, birimi css pikselidir. Derinlik (a.z): çoğu tane uzakta, küçük ve yavaş; azı yakında, iri, hızlı ve bulanık.
+// Açık gökyüzü önünde taneler hafif koyu, zemin ve ağaç önünde beyaz görünür; gece kale ışığına girenler aydınlanır.
+const VCOMMON = `precision highp float;attribute vec4 a;uniform vec2 uV;uniform vec4 uK;uniform vec3 uSkyC,uGndC;uniform float uT,uWind,uDpr,uN,uHz,uNight;varying vec4 vC;
+float gust(float k){return uT+1.5*sin(uT*.41+k)+.8*sin(uT*.97+k*2.);}
+vec3 tone(vec2 p){vec3 c=mix(uSkyC,uGndC,smoothstep(uHz-40.,uHz+30.,p.y));vec2 d=(p-uK.xy)/uK.zw;return c+vec3(.75,.46,.20)*uNight*exp(-dot(d,d)*1.6);}
+vec4 clip(vec2 p){return vec4(p.x/uV.x*2.-1.,1.-p.y/uV.y*2.,0.,1.);}
+`;
+const VSNOW = VCOMMON + `varying vec4 vS;
+void main(){float z=a.z,near=step(.988,a.w);float v=mix(30.,125.,z)*(.8+.4*a.w),w=uWind*mix(26.,150.,z);vec2 R=uV+vec2(160.,80.);
+ float y=mod(a.y*R.y+uT*v,R.y);float x=a.x*R.x+gust(0.)*w;
+ float q=.35+.65*z;x+=(sin(y*.0075+uT*.55+a.x*5.)*20.+sin(y*.019-uT*.8+a.w*9.)*8.+sin(uT*(1.1+a.w*1.6)+a.w*50.)*5.)*q;y+=sin(uT*.9+a.x*37.)*6.*q;
+ x=mod(x,R.x);vec2 p=vec2(x,y)-vec2(80.,40.);float s=mix(2.1,8.2,z*sqrt(z))*(.8+.45*fract(a.w*17.));s=mix(s,15.+14.*a.x,near);
+ float fade=mix(.62,1.,z);vS=vec4(a.w*6.283+uT*(a.x-.5)*1.6,a.x*19.,mix(mix(.25,.02,z),.0,near),mix(v*.0012*z,.10,near));
+ vC=vec4(tone(p),mix(fade,.22,near)*uN);gl_Position=clip(p);gl_PointSize=(s+1.)*1.5*uDpr;}`;
+const FSNOW = `precision mediump float;varying vec4 vC;varying vec4 vS;
+void main(){vec2 p=(gl_PointCoord-.5)*2.;p.x*=1.+vS.w*2.;float c=cos(vS.x),s=sin(vS.x);p=mat2(c,-s,s,c)*p;float g=atan(p.y,p.x);
+ float r=.80+.07*sin(g*2.+vS.y)+.035*sin(g*3.-vS.y*2.)+.04*sin(g*7.+vS.y*3.);float d=length(p*vec2(1.,1.12+.1*sin(vS.y*5.)));
+ gl_FragColor=vec4(vC.rgb,vC.a*pow(smoothstep(r,r*vS.z,d),1.25));}`;
+const VRAIN = VCOMMON + `attribute vec2 c;varying vec2 vP;
+void main(){float z=a.z,near=step(.985,a.w);float v=mix(620.,1750.,z)*(.9+.2*a.w);vec2 R=uV+vec2(300.,200.);float sl=uWind*.20+.025*sin(uT*.6+a.x*2.)+.03*(a.w-.5);
+ float y=mod(a.y*R.y+uT*v,R.y),cy=floor((a.y*R.y+uT*v)/R.y);float x=mod(fract(a.x+cy*.618)*R.x+y*sl,R.x);
+ float len=mix(16.,84.,z*sqrt(z))*(.7+.6*fract(a.w*13.)),wd=mix(.85,1.5,z);len=mix(len,120.,near);wd=mix(wd,2.6,near);wd=max(wd,.9/uDpr);
+ vec2 p=vec2(x,y)-vec2(150.,100.);vec2 t=normalize(vec2(sl,1.));p+=-t*len*c.y+vec2(t.y,-t.x)*wd*c.x;
+ float g=.65+.35*sin(uT*.7+x*.004)*sin(uT*.43+x*.0021+1.);vP=c;vC=vec4(tone(p),mix(mix(.26,.52,z),.16,near)*g*uN);gl_Position=clip(p);}`;
+const FRAIN = `precision mediump float;varying vec4 vC;varying vec2 vP;void main(){gl_FragColor=vec4(vC.rgb,vC.a*(1.-vP.x*vP.x)*smoothstep(0.,.18,vP.y)*smoothstep(1.,.35,vP.y));}`;
+// Yere çarpan damlaların anlık sıçraması
+const VSPLASH = VCOMMON + `varying float vL;
+void main(){float k=uT*(2.2+a.w*1.6)+a.z*7.,n=floor(k);vL=fract(k);vec2 r=fract(vec2(a.x,a.y)+n*vec2(.7548,.5698));float top=uHz+(uV.y-uHz)*.42,d=r.y;
+ vec2 p=vec2(r.x*uV.x,top+(uV.y-top)*d);float s=mix(3.,8.5,d);vC=vec4(tone(p),mix(.22,.5,d)*uN*step(vL,.55));gl_Position=clip(p);gl_PointSize=s*(.5+vL)*uDpr;}`;
+const FSPLASH = `precision mediump float;varying vec4 vC;varying float vL;
+void main(){vec2 p=(gl_PointCoord-.5)*2.;float l=vL/.55;float a=abs(p.x)*1.15,h=.75-1.5*a*(1.-a)-l*.5;float crown=smoothstep(.26,.0,abs(p.y-h+.35))*smoothstep(1.,.6,a);
+ gl_FragColor=vec4(vC.rgb,vC.a*(1.-l)*crown);}`;
 
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = no; i.src = src; });
 
@@ -186,19 +215,20 @@ async function start(box, text) {
     const w = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   };
-  let scene, snow, rain, shown, L = look(), lost = false;
+  let scene, snow, rain, splash, shown, L = look(), lost = false;
   const files = (s) => Promise.all([image(`/img/harput-${s}${phone ? '-mobil' : ''}.webp${V}`), image(`/img/harput-${s}-maske.webp${V}`)]);
   const put = ([a, b]) => { texture(0, a); texture(1, b); };
   try {
     const s = season(), [f, sky, noise] = await Promise.all([files(s), image(`/img/harput-gok.webp${V}`), image(`/img/harput-bulut.webp${V}`)]);
-    scene = program(VS, FS); snow = program(VSNOW, FSNOW); rain = program(VRAIN, FRAIN);
+    scene = program(VS, FS); snow = program(VSNOW, FSNOW); rain = program(VRAIN, FRAIN); splash = program(VSPLASH, FSPLASH);
     put(f); texture(2, sky); texture(3, noise, true); shown = s;
   } catch (e) { console.warn('Harput sahnesi:', e.message || e); return plain(); }
   canvas.addEventListener('webglcontextlost', () => { lost = true; plain(); });
 
-  const R = Math.random, NS = phone ? 340 : 900, NR = phone ? 170 : 420;
-  const quad = buffer([-1, -1, 3, -1, -1, 3]), flakes = buffer(Array.from({ length: NS * 4 }, R));
-  const drops = buffer(Array.from({ length: NR }, () => { const a = [R(), R(), R(), R()]; return [[-1, 0], [1, 0], [-1, 1], [-1, 1], [1, 0], [1, 1]].flatMap((c) => [...a, ...c]); }).flat());
+  const R = Math.random, NS = phone ? 1500 : 4600, NR = phone ? 950 : 2000, NP = phone ? 90 : 260;
+  const deep = (n, pow) => Array.from({ length: n }, () => [R(), R(), R() ** pow, R()]);
+  const quad = buffer([-1, -1, 3, -1, -1, 3]), flakes = buffer(deep(NS, 2.6).flat()), hits = buffer(deep(NP, 1).flat());
+  const drops = buffer(deep(NR, 1.8).flatMap((a) => [[-1, 0], [1, 0], [-1, 1], [-1, 1], [1, 0], [1, 1]].flatMap((c) => [...a, ...c])));
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
   let W = 0, H = 0, k = Math.min(devicePixelRatio || 1, phone ? 1.6 : 1.25), dirty = true;
@@ -208,16 +238,18 @@ async function start(box, text) {
   };
   new ResizeObserver(size).observe(box); size();
   const card = document.querySelector('.login-card');
+  let view = { s: 1, x: 0, y: 0 }; // görselin ekrandaki yeri: yağışın ufku ve kale ışığı buna göre
 
   // Yerleşim: yatay ekranda görsel ekranı kaplar; dikey ekranda kale giriş kutusunun üstüne sığar, altta yakın plan ağaçlar sürer
   function place() {
     const u = scene.u, wide = W / H > 1.15;
     if (wide) {
-      const s = Math.max(W / IW, H / IH); gl.uniform1f(u.uS, s);
-      gl.uniform2f(u.uOff, clamp(W / 2 - 800 * s, W - IW * s, 0), (H - IH * s) * .22); gl.uniform3f(u.uNear, 0, 1, 0); gl.uniform3f(u.uBlend, 1e6, 2e6, W / canvas.width);
+      const s = Math.max(W / IW, H / IH); view = { s, x: clamp(W / 2 - 800 * s, W - IW * s, 0), y: (H - IH * s) * .22 };
+      gl.uniform1f(u.uS, s); gl.uniform2f(u.uOff, view.x, view.y); gl.uniform3f(u.uNear, 0, 1, 0); gl.uniform3f(u.uBlend, 1e6, 2e6, W / canvas.width);
     } else {
       const top = card.getBoundingClientRect().top + scrollY, s = clamp((top + 14) / 480, Math.max(.26, W / IW), 1.1), y = 12 - 84 * s, end = y + IH * s, n = Math.max(s * 1.9, (H - end + 60) / 520);
-      gl.uniform1f(u.uS, s); gl.uniform2f(u.uOff, clamp(W / 2 - 790 * s, W - IW * s, 0), y);
+      view = { s, x: clamp(W / 2 - 790 * s, W - IW * s, 0), y };
+      gl.uniform1f(u.uS, s); gl.uniform2f(u.uOff, view.x, y);
       gl.uniform3f(u.uNear, W / 2, n, clamp(1280, W / 2 / n, IW - W / 2 / n)); gl.uniform3f(u.uBlend, end - 250 * s, end - 40 * s, W / canvas.width);
     }
   }
@@ -229,19 +261,24 @@ async function start(box, text) {
     if (dirty) {
       ['uImg', 'uMask', 'uSky', 'uNoise'].forEach((n, i) => gl.uniform1i(u[n], i)); gl.uniform2f(u.uRes, canvas.width, canvas.height); place();
       for (const [n, v] of [['uTop', L.top], ['uHor', L.hor], ['uLit', L.lit], ['uDark', L.dark], ['uAmb', L.amb], ['uTile', tiles(L.cover)]]) gl.uniform3fv(u[n], v);
-      for (const [n, v] of [['uNight', L.night], ['uGlow', L.glow], ['uFog', L.fog], ['uSat', L.sat], ['uWind', L.wind], ['uMoon', L.moon], ['uRain', L.rain], ['uClear', 1 - step(.5, .95, L.cover)]]) gl.uniform1f(u[n], v);
+      for (const [n, v] of [['uNight', L.night], ['uGlow', L.glow], ['uFog', L.fog], ['uSat', L.sat], ['uWind', L.wind], ['uMoon', L.moon], ['uRain', L.rain], ['uSnow', L.snow], ['uClear', 1 - step(.5, .95, L.cover)]]) gl.uniform1f(u[n], v);
       dirty = false;
     }
     gl.uniform1f(u.uT, t); gl.uniform1f(u.uFlash, flash);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const tint = mix(L.snow ? [1, 1, 1] : L.lit.map((v) => Math.min(1, v * 1.05 + .1)), [.80, .86, 1], L.night * .5);
-    for (const [p, on, n, per, b, stride, m] of [[snow, L.snow, NS, 1, flakes, 16, gl.POINTS], [rain, L.rain, NR, 6, drops, 24, gl.TRIANGLES]]) {
+    if (!L.snow && !L.rain) return;
+    const night = L.night, gnd = L.snow ? mix([.98, .99, 1], [.46, .52, .66], night) : mix(L.lit.map((v) => Math.min(1, v * 1.1)), [.50, .56, .70], night);
+    const sky = L.snow ? mix(L.lit.map((v) => v * .97 + .03), [.42, .47, .60], night) : mix(L.lit.map((v) => v * .80), [.40, .45, .58], night);
+    gl.enable(gl.BLEND);
+    for (const [p, on, n, per, b, stride, m] of [[splash, L.rain, NP, 1, hits, 16, gl.POINTS], [snow, L.snow, NS, 1, flakes, 16, gl.POINTS], [rain, L.rain, NR, 6, drops, 24, gl.TRIANGLES]]) {
       if (!on) continue;
-      gl.enable(gl.BLEND); gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, b);
       const a = p.at('a'), c = p.at('c'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 4, gl.FLOAT, false, stride, 0);
       if (c >= 0) { gl.enableVertexAttribArray(c); gl.vertexAttribPointer(c, 2, gl.FLOAT, false, stride, 16); }
-      gl.uniform2f(p.u.uV, W, H); gl.uniform1f(p.u.uT, t); gl.uniform1f(p.u.uWind, L.wind); gl.uniform1f(p.u.uDpr, canvas.width / W); gl.uniform1f(p.u.uN, 1 - L.night * .3); gl.uniform3fv(p.u.uC, tint);
-      gl.drawArrays(m, 0, Math.round(n * clamp(on)) * per);
+      gl.uniform2f(p.u.uV, W, H); gl.uniform4f(p.u.uK, view.x + 770 * view.s, view.y + 400 * view.s, 430 * view.s, 190 * view.s); gl.uniform1f(p.u.uHz, view.y + 400 * view.s);
+      gl.uniform3fv(p.u.uSkyC, sky); gl.uniform3fv(p.u.uGndC, gnd);
+      for (const [k2, v] of [['uT', t], ['uWind', L.wind], ['uDpr', canvas.width / W], ['uN', 1 - night * .15], ['uNight', night]]) gl.uniform1f(p.u[k2], v);
+      gl.drawArrays(m, 0, Math.round(n * clamp(.25 + .75 * on)) * per);
       gl.disableVertexAttribArray(a); if (c >= 0) gl.disableVertexAttribArray(c);
     }
   }
