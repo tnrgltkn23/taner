@@ -1,4 +1,4 @@
-// Gün sonu tahmini: bugünkü toplam + son 2 saatin hızı × kalan vardiya (mola planından).
+// Gün sonu tahmini: bugünkü toplam + son 2 saatin hızı × kalan vardiya.
 // Hedefin altındaki Post Pre / Savedesk için 30 dakikada bir uyarı (ekranda bildirim + masaüstü bildirimi).
 import { ITEMS, emptyTotals, rates, pct, unwrap, esc, toast, istanbulToday } from './common.js';
 
@@ -50,7 +50,7 @@ export function project(g, key, target) {
 const warn = (p, target) => p.end !== null && p.calls >= MIN_CALLS && !p.done && p.end < target;
 
 function noteOf(p, target) {
-  if (p.noPlan) return '<span class="muted">Mola planı yok, tahmin yapılamıyor</span>';
+  if (p.noPlan) return '<span class="muted">Vardiya saati yüklü değil, tahmin yapılamıyor</span>';
   if (p.end === null) return '<span class="muted">Henüz kayıt yok</span>';
   if (p.done) return '<span class="muted">Vardiya bitti</span>';
   if (p.end >= target) return `<span class="delta up">Bu hızla hedefte kapanır</span>`;
@@ -69,7 +69,7 @@ export function renderForecast(el, rows, T) {
     const bad = warn(pp, T.pp) || warn(sd, T.sd);
     return `<tr${bad ? ' class="fc-bad"' : ''}><td class="left"><b>${esc(name)}</b></td>${cell(pp, T.pp)}${cell(sd, T.sd)}</tr>`;
   }).join('');
-  el.innerHTML = `<div class="card fc-card"><div class="card-head"><h2>Gün sonu tahmini</h2><span class="muted small">Son 2 saatin hızı ve mola planındaki kalan vardiya ile hesaplanır · Hedef: Post Pre ${pct(T.pp)}, Savedesk ${pct(T.sd)}</span></div>
+  el.innerHTML = `<div class="card fc-card"><div class="card-head"><h2>Gün sonu tahmini</h2><span class="muted small">Son 2 saatin hızı ve kalan vardiya ile hesaplanır · Hedef: Post Pre ${pct(T.pp)}, Savedesk ${pct(T.sd)}</span></div>
     <div class="table-wrap"><table><thead><tr><th class="left" rowspan="2">Grup</th><th colspan="3">Post Pre</th><th colspan="3">Savedesk</th></tr>
     <tr><th>Şimdi</th><th>Gün sonu</th><th class="left">Durum</th><th>Şimdi</th><th>Gün sonu</th><th class="left">Durum</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
 }

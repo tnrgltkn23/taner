@@ -55,9 +55,7 @@ html[data-theme] body.app .toast.success { background: #17693d; color: #fff; }
 html[data-theme] body.app .maintenance { background: var(--block); color: var(--on-block); }
 html[data-theme] body.app .idle-toggle { background: var(--brand); color: var(--on-brand); }
 html[data-theme] body.app .idle-box li { border-top-color: var(--border); }
-html[data-theme] body.app .remind { border-left-color: var(--brand); }
 html[data-theme] body.app .fb-item.new { border-color: var(--brand); background: var(--brand-soft); }
-html[data-theme] body.app .mola-maint { background: var(--brand-soft); color: var(--navy); }
 html[data-theme] body.app .lock-bar { background: var(--red-soft); border-color: var(--red); border-radius: var(--radius); }
 html[data-theme] body.app .lock-bar .lock-title { color: var(--red); }
 /* İkna Rehberi */
@@ -168,7 +166,6 @@ html[data-theme=kokpit] body.app .side-sub svg { display: block !important; }
 html[data-theme=kokpit] body.app #toast { bottom: 86px; }
 html[data-theme=kokpit] body.app .idle-toggle { background: #ffc94d; color: #2b1f00; }
 html[data-theme=kokpit] body.app .idle-box { bottom: 84px; width: min(320px, calc(100% - 40px)); }
-html[data-theme=kokpit] body.app .remind { bottom: 84px; }
 
 /* Göstergeler */
 html[data-theme=kokpit] body.app .target-card .title { margin: 0; }
@@ -309,27 +306,3 @@ html[data-theme=kokpit][data-mode=light] body.app .counters .counter:not(:first-
 html[data-theme=kokpit][data-mode=light] body.app .counters .counter:not(:first-child) .btn { background: #d9e1e4; border-color: #b3bfc5; color: #1b2226; }
 html[data-theme=kokpit][data-mode=light] body.app .counters .counter:hover { filter: brightness(1.03); }
 
-/* ================= Mola ekranları (yönetici sayfasındaki çerçeve) ================= */
-html[data-theme].embed, html[data-theme].embed body.admin-page { background: var(--bg) !important; color: var(--text) !important; font-family: var(--face) !important; --primary: var(--brand); --accent: var(--brand); --ink: var(--text); --card: var(--surface); }
-html[data-theme].embed .admin-page :is(h2, h3, strong, b, th, td, .day-date) { color: var(--text) !important; }
-html[data-theme].embed .admin-page h2 { font-family: var(--display) !important; }
-html[data-theme].embed .admin-page :is(small, label, p, .day-name, .day-file, .day-state, .admin-sub, .admin-empty) { color: var(--muted) !important; }
-html[data-theme].embed .admin-page :is(.admin-card, .admin-title .admin-date, .live-person, .live-stats > div) { background: var(--surface) !important; border-color: var(--border) !important; border-radius: var(--radius) !important; }
-html[data-theme].embed .admin-page :is(.live-column, .day-card, .search) { background: var(--surface-2) !important; border-color: var(--border) !important; border-radius: var(--radius) !important; }
-html[data-theme].embed .admin-page .day-card.today { background: var(--brand-soft) !important; border-color: var(--brand) !important; }
-html[data-theme].embed .admin-page .live-heading { background: var(--block) !important; border-radius: var(--radius) !important; }
-html[data-theme].embed .admin-page .live-heading :is(p, .live-big-clock, .panel-eyebrow) { color: var(--on-block) !important; }
-html[data-theme].embed .admin-page .admin-status { background: var(--brand-soft) !important; color: var(--text) !important; }
-html[data-theme].embed .admin-page input:not([type=checkbox]):not([type=file]) { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; border-radius: min(var(--ctl), 16px) !important; color-scheme: inherit; }
-html[data-theme].embed .admin-page :is(.column-title span, .column-title b) { background: var(--brand-soft) !important; color: var(--hot) !important; }
-html[data-theme].embed .admin-page :is(.button, .day-actions button:first-child) { background: var(--brand) !important; border-color: var(--brand) !important; color: var(--on-brand) !important; border-radius: var(--ctl) !important; }
-html[data-theme].embed .admin-page :is(.admin-ghost, .day-actions button:last-child:not(:first-child), .absence-actions button, .absent-chip button) { background: var(--surface) !important; color: var(--text) !important; border: 1px solid var(--border) !important; border-radius: var(--ctl) !important; }
-html[data-theme].embed .admin-page .admin-plan-table :is(thead th, tbody th) { background: var(--head) !important; }
-html[data-theme].embed .admin-page .admin-plan-table :is(th, td) { border-color: var(--border) !important; }
-html[data-theme].embed .admin-page .admin-plan-table td { background: var(--surface) !important; }
-html[data-theme].embed .admin-page .admin-plan-table td:nth-child(6) { background: var(--brand-soft) !important; color: var(--hot) !important; }
-html[data-theme].embed .admin-page .admin-plan-table td.active-time { background: var(--brand) !important; color: var(--on-brand) !important; }
-html[data-theme].embed .admin-page .replan-preview { background: var(--surface-2); border-color: var(--border); }
-html[data-theme].embed .admin-page .import-card { background: var(--surface) !important; }
-html[data-theme].embed .admin-page .queue-row :is(span, button) { color: var(--hot) !important; }
-html[data-theme].embed .admin-page .queue-row .queue-error { color: var(--red) !important; }

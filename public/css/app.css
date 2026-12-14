@@ -95,10 +95,8 @@ body.app th.sorted { background: var(--brand-soft); color: var(--hot); }
 body.app td { padding: 9px 7px; border-bottom-color: #eceef1; }
 body.app tr.total td { background: var(--brand-soft); border-top: 0; }
 body.app .pill.gray { background: #e6e8ed; border: 0; }
-body.app .mola-frame { background: transparent; box-shadow: none; border-radius: 0; }
 body.app .modal, body.app .contest-pop .box { border-radius: 20px; }
 body.app .idle-toggle { background: var(--navy); }
-body.app .remind { border-left-width: 1px; }
 body.app .live.on .dot { background: #2aa567; box-shadow: 0 0 0 3px rgba(42, 165, 103, .22); }
 
 @media (max-width: 900px) {
@@ -141,7 +139,6 @@ body.app .live.on .dot { background: #2aa567; box-shadow: 0 0 0 3px rgba(42, 165
 
 body.app .panel-grid + .card { margin-top: 16px; }
 body.app label.field input { border: 1px solid var(--border); }
-body.app .mola-frame { min-height: 86vh; }
 @media (max-width: 900px) { body.app #toast { bottom: 84px; width: max-content; max-width: calc(100% - 28px); } }
 
 /* Turuncu vurgu: düğme yazısı koyu (okunur kontrast) */
@@ -151,8 +148,6 @@ body.app .mola-frame { min-height: 86vh; }
 body.app .idle-box { border-color: #ffc9a8; }
 body.app .idle-toggle { background: var(--brand); color: #14171f; }
 body.app .idle-box li { border-top-color: var(--border); }
-body.app .remind { border-color: #ffc9a8; border-left: 6px solid var(--brand); }
-body.app .mola-maint { background: var(--brand-soft); color: var(--navy); }
 body.app .contest-pop .box { border-top-color: var(--brand); }
 .login-page .login-card .seg button { color: #454b58; }
 .login-page .login-wrap::after { text-shadow: 0 2px 18px rgba(0, 0, 0, .35); }

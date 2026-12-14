@@ -1,11 +1,12 @@
 import {
   requireSession, logout, unwrap, ITEMS, itemLabel, emptyTotals, rates, pct, rateClass, istanbulToday, fmtShort,
-  fmtLong, fmtDateTime, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig,
+  fmtLong, fmtDateTime, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs,
 } from './common.js';
 import { gaugeHtml, startClock, statsHtml } from './kokpit.js';
 import { gsmInvalid } from './gsm.js';
 import { setupScorecard } from './scorecard.js';
-import { toTarget, idleMinutes, IDLE_LIMIT, REPEAT } from './coach.js';
+import { toTarget } from './coach.js';
+import { setupBreaks } from './molam.js';
 
 const $ = (id) => document.getElementById(id);
 const ctx = await requireSession('expert');
@@ -20,8 +21,13 @@ let tab = 'daily';
 let day = istanbulToday();
 let settings = { postpre_target: 0.65, savedesk_target: 0.75, maintenance: false };
 let totals = emptyTotals();
-let nextBreak = ''; // ortadaki panoda gösterilen sıradaki mola saati
 const busy = new Set();
+let onBreak = false;
+let breaks = null;
+breaks = setupBreaks({
+  client, userId: user.id, day: document.querySelector('[data-panel="mola-day"]'), month: document.querySelector('[data-panel="mola-month"]'),
+  onChange: () => { const on = Boolean(breaks?.current()); if (on || onBreak) renderStats(); onBreak = on; },
+});
 
 // ---------------------------------------------------------------- Günlük skor
 function counterHtml(it) {
@@ -45,9 +51,12 @@ function renderDaily() {
       : left.spare > 0 ? `Hedeftesin · ${left.spare} olumsuz payın var` : 'Hedeftesin · payın kalmadı';
     $(`r-${key}`).innerHTML = gaugeHtml({ label: key === 'pp' ? 'Post Pre' : 'Savedesk', rate: val, target, note });
   }
-  const ikna = totals.pp_ikna + totals.sd_ikna, all = ITEMS.reduce((n, i) => n + totals[i.code], 0);
-  $('k-stats').innerHTML = statsHtml([['Bugünkü ikna', ikna], ['Toplam oran', pct(all ? ikna / all : null)], ...(nextBreak ? [['Sıradaki mola', nextBreak]] : [])]);
+  renderStats();
   document.querySelectorAll('[data-add]').forEach((b) => { b.disabled = busy.has(b.dataset.add) || settings.maintenance; });
+}
+function renderStats() {
+  const ikna = totals.pp_ikna + totals.sd_ikna, all = ITEMS.reduce((n, i) => n + totals[i.code], 0);
+  $('k-stats').innerHTML = statsHtml([['Bugünkü ikna', ikna], ['Toplam oran', pct(all ? ikna / all : null)], ...(breaks.current() ? [breaks.current()] : [])]);
 }
 
 async function loadSettings() {
@@ -178,80 +187,6 @@ async function loadHistory() {
       <span class="small muted"> · Kırmızı: resmide olup girmediğiniz kayıtlar. Ödül ve değerlendirmeler resmi rapora göre yapılır.</span></td></tr></tfoot>`;
 }
 
-// ---------------------------------------------------------------- Molam (yalnızca kendi mola sırası)
-const hhmm = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-async function fetchMyPlan() {
-  const { data } = await client.auth.getSession();
-  const res = await fetch('/api/mola/my-plan', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error || 'Mola planı alınamadı');
-  return out;
-}
-async function loadMola() {
-  const out = await fetchMyPlan();
-  const p = out.plan;
-  if (!p) {
-    $('m-sub').textContent = '';
-    if (out.reason === 'maintenance') {
-      $('m-body').innerHTML = '<div class="mola-maint"><span aria-hidden="true">💬</span><b>Mola için WhatsApp grubundan ilerlenmektedir.</b></div>';
-      return;
-    }
-    $('m-body').innerHTML = `<p class="empty">${{ name: 'Ad soyadınız tanımlı olmadığı için planınız eşleştirilemedi. Yöneticinize bildirin.', absent: 'Bugün izinli / raporlu olarak işaretlendiniz; mola planınız yok.', missing: 'Bugünkü planda adınız bulunamadı. Yöneticinize bildirin.' }[out.reason] || 'Bugün için mola planı henüz yüklenmedi.'}</p>`;
-    return;
-  }
-  // Gece vardiyasında gün dönümünden sonraki saatler ertesi güne sayılır
-  const start = p.start ?? 0;
-  const shift = (m) => (p.start != null && p.end != null && p.end <= p.start && m < start ? m + 1440 : m);
-  const [h, mi] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number);
-  const now = h * 60 + mi + (p.date < out.today ? 1440 : 0);
-  const slots = [
-    ...p.breaks.map((m, i) => ({ label: `${i + 1}. Mola`, m, len: p.settings.breakMin })),
-    { label: 'Yemek', m: p.lunch, len: p.settings.lunchMin },
-  ].filter((s) => s.m !== null).map((s) => ({ ...s, at: shift(s.m) })).sort((a, b) => a.at - b.at);
-  const next = slots.find((s) => s.at > now);
-  const state = (s) => (now >= s.at + s.len ? ['gray', 'Bitti'] : now >= s.at ? ['green', `Şu an · ${s.at + s.len - now} dk kaldı`] : s === next ? ['amber', `Sırada · ${s.at - now} dk sonra`] : ['', '']);
-  $('m-sub').textContent = `${fmtLong(p.date)}${p.start != null && p.end != null ? ` · Vardiya ${hhmm(p.start)}–${hhmm(p.end)}` : ''}`;
-  $('m-body').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Sıra</th><th class="left">Mola</th><th>Saat</th><th>Durum</th></tr></thead><tbody>${slots.map((s, i) => {
-    const [c, t] = state(s);
-    return `<tr><td class="num">${i + 1}</td><td class="left"><b>${s.label}</b></td><td class="num">${hhmm(s.at)}–${hhmm(s.at + s.len)}</td><td>${t ? `<span class="pill ${c}">${t}</span>` : ''}</td></tr>`;
-  }).join('') || '<tr><td colspan="4" class="empty">Planınızda mola saati yok.</td></tr>'}</tbody></table></div>`;
-}
-setInterval(() => { if (tab === 'mola' && !document.hidden) loadMola().catch(() => {}); }, 60_000);
-
-// ---------------------------------------------------------------- Akıllı hatırlatma
-// Vardiyada olup molada olmayan ve 45 dk kayıt girmeyen uzmana kapatılabilir uyarı; kapatınca 30 dk susar.
-let myPlan = null; let planAt = 0; let remindAfter = 0;
-function showReminder(min) {
-  if (document.querySelector('.remind')) return;
-  const el = document.createElement('div');
-  el.className = 'remind';
-  el.setAttribute('role', 'status');
-  el.innerHTML = `<span class="ico" aria-hidden="true">⏰</span><div><b>${min} dakikadır kayıt girmedin</b><p>İkna, geçiş, iptal, 14271 ve 17891 işlemlerini girmeyi unutma. Sayıların ertesi gün resmi raporla karşılaştırılıyor.</p></div><button class="btn sm green" type="button">Tamam</button>`;
-  el.querySelector('button').addEventListener('click', () => { el.remove(); remindAfter = Date.now() + REPEAT * 60_000; });
-  document.body.appendChild(el);
-}
-const istMinute = (d) => { const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).split(':').map(Number); return h * 60 + m; };
-async function checkReminder() {
-  if (document.hidden || settings.maintenance || Date.now() < remindAfter) return;
-  if (Date.now() - planAt > 10 * 60_000) { myPlan = await fetchMyPlan(); planAt = Date.now(); }
-  if (!myPlan?.plan) document.querySelector('.remind')?.remove();
-  const p = myPlan?.plan;
-  if (!p) { nextBreak = ''; return; }
-  const now = istMinute(new Date()) + (p.date < istanbulToday() ? 1440 : 0);
-  const later = [...p.breaks, p.lunch].filter((m) => m !== null).map((m) => (p.start != null && p.end != null && p.end <= p.start && m < p.start ? m + 1440 : m)).filter((m) => m > now).sort((x, y) => x - y)[0];
-  nextBreak = later === undefined ? '' : hhmm(later);
-  renderDaily();
-  const { last_entry_at: last } = unwrap(await client.from('users').select('last_entry_at').eq('id', user.id).single());
-  const ago = last ? Math.floor((Date.now() - Date.parse(last)) / 60_000) : null;
-  const idle = idleMinutes(p, now, ago === null ? null : now - ago);
-  if (idle !== null && idle >= IDLE_LIMIT) showReminder(idle);
-  else document.querySelector('.remind')?.remove();
-}
-setInterval(() => checkReminder().catch(() => {}), 60_000);
-setTimeout(() => checkReminder().catch(() => {}), 5_000);
-// Yalnızca test ortamında: /uzman?deneme=hatirlatma uyarıyı hemen gösterir
-if (new URLSearchParams(location.search).get('deneme') === 'hatirlatma') getConfig().then((c) => { if (c.environment !== 'production') { remindAfter = Infinity; showReminder(IDLE_LIMIT); } });
-
 // ---------------------------------------------------------------- Mini yarışma duyurusu
 // Başlangıç saatinde açık ekranlara 10 saniyelik duyuru çıkar; yarışma sürerken giriş yapan
 // uzmana da bir kez gösterilir (tarayıcı başına, localStorage ile).
@@ -331,7 +266,7 @@ setupTabs($('nav'), (t) => { tab = t; refresh(); });
 const refresh = debounce(async () => {
   try {
     await loadSettings();
-    if (tab === 'daily') await loadDaily(); else if (tab === 'mola') await loadMola(); else if (tab === 'scorecard') await scorecard.render(); else if (tab === 'feedback') await loadFeedback(); else await loadHistory();
+    if (tab === 'daily') await loadDaily(); else if (tab === 'mola-day') await breaks.load(); else if (tab === 'mola-month') await breaks.loadMonth(); else if (tab === 'scorecard') await scorecard.render(); else if (tab === 'feedback') await loadFeedback(); else await loadHistory();
   } catch (e) { toast(e.message, 'error'); }
 }, 200);
 
@@ -340,14 +275,15 @@ firstLoad.catch(() => {});
 await client.realtime.setAuth(session.access_token);
 client.channel(`uzman-${user.id}`)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'entries', filter: `user_id=eq.${user.id}` }, refresh)
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, () => { planAt = 0; refresh(); })
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, refresh)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'contests' }, () => loadContests().catch(() => {}))
   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'feedback', filter: `user_id=eq.${user.id}` }, () => loadFeedback().catch(() => {}))
   .subscribe((status) => { setLive($('live'), status); if (status === 'SUBSCRIBED') refresh(); });
 
 setInterval(() => { if (istanbulToday() !== day) { $('h-day').max = istanbulToday(); refresh(); } }, 30_000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); loadContests().catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); breaks.load().catch(() => {}); loadContests().catch(() => {}); } });
 
 await firstLoad;
 loadContests().catch(() => {});
 loadFeedback().catch(() => {});
+breaks.load().catch(() => {});

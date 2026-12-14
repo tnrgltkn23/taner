@@ -222,7 +222,7 @@ export function setupTabs(nav, onChange) {
     nav.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b || x.dataset.sub === b.parentElement.id));
     document.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== b.dataset.tab));
     const title = document.getElementById('page-title');
-    if (title) title.textContent = b.textContent.trim();
+    if (title) title.textContent = b.dataset.title || b.textContent.trim();
     onChange(b.dataset.tab);
   });
 }

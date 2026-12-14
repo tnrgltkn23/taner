@@ -18,7 +18,6 @@
       <button data-tab="home" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Ana Sayfa</button>
       <button type="button" data-sub="sub-kpi" aria-controls="sub-kpi" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>KPI Takip<svg class="up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
       <button data-tab="feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4zM8 9h8M8 12h5"/></svg>Geri Bildirim</button>
-      <button type="button" data-sub="sub-mola" aria-controls="sub-mola" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2 2 0 0 1 0 5h-2M8 2v3M12 2v3"/></svg>Mola Takip<svg class="up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
       <button data-tab="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Ayarlar</button>
       <button data-tab="logins" id="tab-logins" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5zM9 12l2 2 4-4"/></svg>Giriş Kayıtları</button>
     </nav>
@@ -27,11 +26,6 @@
       <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3 8M3 3v5h5"/></svg>Geçmiş Skor</button>
       <button data-tab="scorecard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>Karne</button>
       <button data-tab="report" id="tab-report" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 14l2 2 4-4"/></svg>Resmi Rapor</button>
-    </div>
-    <div class="side-nav side-sub" id="sub-mola" role="group" aria-label="Mola Takip">
-      <button data-tab="mola-live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg>Canlı Pano</button>
-      <button data-tab="mola-day-plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5"/></svg>Günün Planı</button>
-      <button data-tab="mola-week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M10 10v11M15 10v11"/></svg>Haftalık Plan</button>
     </div>
     <div class="side-foot">
       <button class="side-link" id="logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg>Çıkış</button>
@@ -45,7 +39,6 @@
       <span class="spacer"></span>
       <button class="btn sm hidden" id="notify" type="button">Bildirimleri aç</button>
       <span id="maint-badge" class="pill red hidden">BAKIM MODU AÇIK</span>
-      <span id="mola-maint-badge" class="pill amber hidden">MOLA BAKIMDA</span>
       <span id="live" class="live"><span class="dot"></span><span class="txt">Bağlanıyor…</span></span>
     </header>
 
@@ -172,9 +165,6 @@
       </div>
     </section>
 
-    <section data-panel="mola-live" class="hidden"><iframe class="mola-frame" title="Canlı Pano" data-src="/mola/?embed=1&amp;view=live"></iframe></section>
-    <section data-panel="mola-day-plan" class="hidden"><iframe class="mola-frame" title="Günün Planı" data-src="/mola/?embed=1&amp;view=day-plan"></iframe></section>
-    <section data-panel="mola-week" class="hidden"><iframe class="mola-frame" title="Haftalık Plan" data-src="/mola/?embed=1&amp;view=week"></iframe></section>
 
     <section data-panel="panel" class="hidden">
       <div class="panel-grid">
@@ -191,9 +181,6 @@
           <div class="card-head"><h2>Bakım modu</h2></div>
           <label class="switch"><input type="checkbox" id="maint"> <span id="maint-text">Kapalı</span></label>
           <p class="muted small" style="margin:10px 0 0">Açıkken uzmanlar giriş yapamaz ve açık ekranlarda bakım uyarısı görür. Yönetici çalışmaya devam eder.</p>
-          <h2 style="margin:18px 0 10px">Mola bakım modu</h2>
-          <label class="switch"><input type="checkbox" id="mola-maint"> <span id="mola-maint-text">Kapalı</span></label>
-          <p class="muted small" style="margin:10px 0 0">Açıkken uzmanlar Molam sekmesinde plan yerine "Mola için WhatsApp grubundan ilerlenmektedir" yazısını görür. Uzmandaki 45 dakika hatırlatması durur; yöneticideki uyarı vardiya saatine göre sürer.</p>
         </div>
       </div>
 

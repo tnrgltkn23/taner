@@ -71,7 +71,6 @@ async function loadBase() {
   if (m) { isSuper = Boolean(unwrap(m)?.is_super); $('tab-logins').classList.toggle('hidden', !isSuper); $('tab-report').classList.toggle('hidden', !isSuper); }
   firstLoad = false;
   $('maint-badge').classList.toggle('hidden', !settings.maintenance);
-  $('mola-maint-badge').classList.toggle('hidden', !settings.mola_maintenance);
   fillUserSelects();
 }
 
@@ -667,8 +666,6 @@ async function renderPanel() {
   $('tg-sd').value = Math.round(Number(settings.savedesk_target) * 1000) / 10;
   $('maint').checked = settings.maintenance;
   $('maint-text').textContent = settings.maintenance ? 'Açık — uzmanlar siteyi kullanamıyor' : 'Kapalı';
-  $('mola-maint').checked = Boolean(settings.mola_maintenance);
-  $('mola-maint-text').textContent = settings.mola_maintenance ? 'Açık — uzmanlar WhatsApp yönlendirmesini görüyor' : 'Kapalı';
 
   // Kullanıcılar (takım lideri seçimi ile)
   const active = users.filter((u) => u.active);
@@ -745,13 +742,6 @@ $('maint').addEventListener('change', async (ev) => {
   if (!await modal({ title: on ? 'Bakım modunu aç' : 'Bakım modunu kapat', message: on ? 'Uzmanlar siteyi kullanamayacak. Devam edilsin mi?' : 'Uzmanlar siteyi yeniden kullanabilecek.', ok: on ? 'Aç' : 'Kapat', danger: on })) { ev.target.checked = !on; return; }
   try { await adminApi('set_maintenance', { on }); toast(on ? 'Bakım modu açıldı' : 'Bakım modu kapatıldı', 'success'); } catch (e) { toast(e.message, 'error'); ev.target.checked = !on; }
   refresh();
-});
-$('mola-maint').addEventListener('change', async (ev) => {
-  const on = ev.target.checked;
-  if (!await modal({ title: on ? 'Mola bakım modunu aç' : 'Mola bakım modunu kapat', message: on ? 'Uzmanlar mola planını göremeyecek, WhatsApp grubuna yönlendirilecek. Devam edilsin mi?' : 'Uzmanlar mola planını yeniden görebilecek.', ok: on ? 'Aç' : 'Kapat', danger: on })) { ev.target.checked = !on; return; }
-  try { await adminApi('set_mola_maintenance', { on }); toast(on ? 'Mola bakım modu açıldı' : 'Mola bakım modu kapatıldı', 'success'); } catch (e) { toast(e.message, 'error'); ev.target.checked = !on; }
-  refresh();
-  idle.check();
 });
 $('nu-name').addEventListener('input', (e) => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ''); });
 $('nu-pass').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
@@ -945,10 +935,6 @@ const scorecard = setupScorecard({ client, root: $('sc-root'), users: () => user
 const idle = setupIdle({ client, team: (x) => teamName(x.team) });
 
 // ---------------------------------------------------------------- Sekmeler ve senkronizasyon
-const showMola = (v) => async () => {
-  const f = document.querySelector(`section[data-panel="mola-${v}"] iframe`);
-  if (f && !f.src) f.src = f.dataset.src;
-};
 // ---------------------------------------------------------------- Geri bildirim
 function fbRecipients() {
   const uid = $('fb-user').value;
@@ -1016,7 +1002,7 @@ setInterval(() => { if (!document.hidden) checkLocks().catch(() => {}); }, 30_00
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLocks().catch(() => {}); });
 checkLocks().catch(() => {});
 
-const renderers = { 'mola-live': showMola('live'), 'mola-day-plan': showMola('day-plan'), 'mola-week': showMola('week'), home: renderHome, daily: renderDaily, history: renderHistory, scorecard: () => scorecard.render(), report: renderReport, feedback: renderFeedback, panel: renderPanel, logins: renderLogins };
+const renderers = { home: renderHome, daily: renderDaily, history: renderHistory, scorecard: () => scorecard.render(), report: renderReport, feedback: renderFeedback, panel: renderPanel, logins: renderLogins };
 setupTabs($('nav'), (t) => { tab = t; refresh(); });
 
 let running = false; let again = false;
