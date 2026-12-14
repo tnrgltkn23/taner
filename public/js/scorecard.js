@@ -1,5 +1,5 @@
 // Haftalık / aylık karne: uzman başına oranlar, hedefe uzaklık, gidişat, önceki döneme göre değişim,
-// 45 dk uyarı sayısı ve (yönetici için) resmi raporla uyum. Excel'e aktarılabilir.
+// 45 dk uyarı sayısı, mola aşımları ve (yönetici için) resmi raporla uyum. Excel'e aktarılabilir.
 import { ITEMS, emptyTotals, rates, pct, unwrap, esc, toast, istanbulToday, fmtShort, fmtDateTime, monthRange } from './common.js';
 
 const D = (s) => new Date(s + 'T00:00:00Z');
@@ -11,6 +11,8 @@ const pts = (a, b) => (a === null || b === null ? null : (a - b) * 100);
 const fmtPts = (p) => (p === null ? '—' : `${p >= 0 ? '+' : '−'}${Math.abs(p).toLocaleString('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`);
 const iknaOf = (t) => t.pp_ikna + t.sd_ikna;
 const callsOf = (t) => ITEMS.reduce((n, i) => n + t[i.code], 0);
+const OVER = [['mola_over', 'Mola aşımı'], ['yemek_over', 'Yemek molası aşımı'], ['day_over', '90 dk hakkı doldu']];
+const overOf = (x) => OVER.reduce((n, [k]) => n + x[k], 0);
 const DAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 const MON = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const dm = (s) => `${Number(s.slice(8))} ${MON[Number(s.slice(5, 7)) - 1]}`;
@@ -132,13 +134,13 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       if (!per.has(id)) {
         const u = users().find((x) => x.id === id);
         if (!u || !keep(u)) return null;
-        per.set(id, { u, t: emptyTotals(), prev: emptyTotals(), by: Object.fromEntries(r.buckets.map((b) => [b, emptyTotals()])), alerts: 0, site: emptyTotals(), off: emptyTotals(), offDays: 0 });
+        per.set(id, { u, t: emptyTotals(), prev: emptyTotals(), by: Object.fromEntries(r.buckets.map((b) => [b, emptyTotals()])), alerts: 0, mola_over: 0, yemek_over: 0, day_over: 0, site: emptyTotals(), off: emptyTotals(), offDays: 0 });
       }
       return per.get(id);
     };
     users().filter((u) => u.active && keep(u)).forEach((u) => row(u.id));
     const addT = (dst, src) => { for (const [k, v] of Object.entries(src || {})) if (k in dst) dst[k] += Number(v); };
-    for (const x of cur) { const p = row(x.user_id); if (!p) continue; addT(p.t, x.totals); if (p.by[x.bucket]) addT(p.by[x.bucket], x.totals); p.alerts += x.alerts; }
+    for (const x of cur) { const p = row(x.user_id); if (!p) continue; addT(p.t, x.totals); if (p.by[x.bucket]) addT(p.by[x.bucket], x.totals); p.alerts += x.alerts; for (const [k] of OVER) p[k] += x[k] || 0; }
     for (const x of prev) { const p = per.get(x.user_id); if (p) addT(p.prev, x.totals); }
     let offDays = 0;
     for (const x of off) { const p = per.get(x.user_id); offDays = x.days_count; if (p) { p.site[x.item] += Number(x.site_total); p.off[x.item] += Number(x.official_total); } }
@@ -163,14 +165,16 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       if (p.alerts >= alertLimit) notes.push(['amber', `${p.alerts} kez 45 dk uyarısı`]);
       if (uyum !== null && uyum < 0.9) notes.push(['red', `Site kaydı uyumu %${Math.round(uyum * 100)}`]);
       if (calls && !notes.length) notes.push(['green', 'Hedefte']);
+      for (const [k, name] of OVER) if (p[k]) notes.push(['amber', `${name}: ${p[k]} kez`]);
       return { ...p, rt, rp, series, uyum, notes, calls };
     });
-    const val = (x, k) => (k === 'name' ? x.u.username : k === 'calls' ? x.calls : k === 'pp' || k === 'sd' ? x.rt[k] ?? -1 : k === 'ikna' ? iknaOf(x.t) : k === 'alerts' ? x.alerts : k === 'uyum' ? x.uyum ?? 2 : k === 'dpp' || k === 'dsd' ? pts(x.rt[k.slice(1)], x.rp[k.slice(1)]) ?? -999 : 0);
+    const val = (x, k) => (k === 'name' ? x.u.username : k === 'calls' ? x.calls : k === 'pp' || k === 'sd' ? x.rt[k] ?? -1 : k === 'ikna' ? iknaOf(x.t) : k === 'alerts' ? x.alerts : k === 'over' ? overOf(x) : k === 'uyum' ? x.uyum ?? 2 : k === 'dpp' || k === 'dsd' ? pts(x.rt[k.slice(1)], x.rp[k.slice(1)]) ?? -999 : 0);
     list.sort((a, b) => { const x = val(a, sort.key); const y = val(b, sort.key); return (typeof x === 'string' ? x.localeCompare(y, 'tr') : x - y) * sort.dir || a.u.username.localeCompare(b.u.username, 'tr'); });
 
     // Özet kartları
     const all = emptyTotals(); const allPrev = emptyTotals(); let alerts = 0;
     for (const p of list) { addT(all, p.t); addT(allPrev, p.prev); alerts += p.alerts; }
+    const over = Object.fromEntries(OVER.map(([k]) => [k, list.reduce((n, p) => n + p[k], 0)]));
     const ra = rates(all); const rpa = rates(allPrev);
     const dl = (a, b) => { const d = pts(a, b); return d === null ? '' : `<span class="delta ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${fmtPts(d)} puan vs ${r.pName}</span>`; };
     const kpi = (lbl, v, cls, d, hint) => `<div class="kpi ${cls}"><span class="lbl">${lbl}</span><span class="val">${v}</span>${d || '<span class="delta"></span>'}<span class="hint">${hint}</span></div>`;
@@ -179,16 +183,17 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       kpi('Savedesk Take Rate', pct(ra.sd), ra.sd === null ? '' : ra.sd >= T.sd ? 'ok' : 'low', dl(ra.sd, rpa.sd), `Hedef ${pct(T.sd)}`),
       kpi('Toplam İkna', iknaOf(all).toLocaleString('tr-TR'), '', '', `${list.filter((x) => x.calls).length} / ${list.length} uzman resmi raporda`),
       kpi('45 dk uyarısı', alerts.toLocaleString('tr-TR'), '', '', `Hedefin altında: ${list.filter((x) => x.notes.some((n) => n[0] === 'red' && n[1].includes('hedef'))).length} uzman`),
+      kpi('Mola aşımı', overOf(over).toLocaleString('tr-TR'), '', '', `${over.mola_over} mola, ${over.yemek_over} yemek, ${over.day_over} gün 90 dk`),
     ].join('');
     q('.sc-sub').textContent = `${r.title} · ${fmtShort(r.from)} – ${fmtShort(r.to)} · Kıyas: ${fmtShort(r.pFrom)} – ${fmtShort(r.pTo)} · Resmi raporu olan ${r.official} gün`;
 
     const th = (key, label, left) => `<th class="sortable${left ? ' left' : ''}${sort.key === key ? ' sorted' : ''}" data-sort="${key}">${esc(label)}${sort.key === key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
     const rateTd = (v, t) => `<td><span class="rate ${v === null ? '' : v >= t ? 'ok' : 'low'}">${pct(v)}</span></td>`;
     const dTd = (a, b) => { const d = pts(a, b); return `<td class="num small"><span class="delta ${d === null ? '' : d >= 0 ? 'up' : 'down'}">${fmtPts(d)}</span></td>`; };
-    q('.sc-table').innerHTML = `<thead><tr>${th('name', 'Kullanıcı', true)}${teams ? '<th class="left">Takım lideri</th>' : ''}${th('calls', 'Efor')}${th('pp', 'Post Pre %')}${th('dpp', 'PP değişim')}${th('sd', 'Savedesk %')}${th('dsd', 'SD değişim')}${th('ikna', 'Total İkna')}<th>Gidişat</th>${th('alerts', '45 dk uyarı')}${withOfficial ? th('uyum', 'Site uyumu') : ''}<th class="left">Değerlendirme</th></tr></thead><tbody>${
-      list.map((x) => `<tr><td class="left"><b>${esc(x.u.username)}</b>${x.u.active ? '' : ' <span class="muted small">(silinmiş)</span>'}</td>${teams ? `<td class="left small">${esc(teamName(x.u.team_leader_id) || '—')}</td>` : ''}<td class="num">${x.calls.toLocaleString('tr-TR')}</td>${rateTd(x.rt.pp, T.pp)}${dTd(x.rt.pp, x.rp.pp)}${rateTd(x.rt.sd, T.sd)}${dTd(x.rt.sd, x.rp.sd)}<td class="num"><b>${iknaOf(x.t)}</b></td><td>${spark(x.series, T)}</td><td class="num">${x.alerts || '—'}</td>${withOfficial ? `<td>${x.uyum === null ? '<span class="muted">—</span>' : `<span class="rate ${x.uyum >= 0.9 ? 'ok' : 'low'}">%${Math.round(x.uyum * 100)}</span>`}</td>` : ''}<td class="left">${x.notes.map(([c, t]) => `<span class="pill ${c}">${esc(t)}</span>`).join(' ')}</td></tr>`).join('')
-      || `<tr><td colspan="12" class="empty">Bu dönemde uzman yok.</td></tr>`}</tbody>`;
-    last = { r, list, T, ra, rpa, all, alerts, offDays, team };
+    q('.sc-table').innerHTML = `<thead><tr>${th('name', 'Kullanıcı', true)}${teams ? '<th class="left">Takım lideri</th>' : ''}${th('calls', 'Efor')}${th('pp', 'Post Pre %')}${th('dpp', 'PP değişim')}${th('sd', 'Savedesk %')}${th('dsd', 'SD değişim')}${th('ikna', 'Total İkna')}<th>Gidişat</th>${th('alerts', '45 dk uyarı')}${th('over', 'Mola aşımı')}${withOfficial ? th('uyum', 'Site uyumu') : ''}<th class="left">Değerlendirme</th></tr></thead><tbody>${
+      list.map((x) => `<tr><td class="left"><b>${esc(x.u.username)}</b>${x.u.active ? '' : ' <span class="muted small">(silinmiş)</span>'}</td>${teams ? `<td class="left small">${esc(teamName(x.u.team_leader_id) || '—')}</td>` : ''}<td class="num">${x.calls.toLocaleString('tr-TR')}</td>${rateTd(x.rt.pp, T.pp)}${dTd(x.rt.pp, x.rp.pp)}${rateTd(x.rt.sd, T.sd)}${dTd(x.rt.sd, x.rp.sd)}<td class="num"><b>${iknaOf(x.t)}</b></td><td>${spark(x.series, T)}</td><td class="num">${x.alerts || '—'}</td><td class="num">${overOf(x) || '—'}</td>${withOfficial ? `<td>${x.uyum === null ? '<span class="muted">—</span>' : `<span class="rate ${x.uyum >= 0.9 ? 'ok' : 'low'}">%${Math.round(x.uyum * 100)}</span>`}</td>` : ''}<td class="left">${x.notes.map(([c, t]) => `<span class="pill ${c}">${esc(t)}</span>`).join(' ')}</td></tr>`).join('')
+      || `<tr><td colspan="13" class="empty">Bu dönemde uzman yok.</td></tr>`}</tbody>`;
+    last = { r, list, T, ra, rpa, all, alerts, over, offDays, team };
   }
 
   function loadExcelJs() {
@@ -217,7 +222,7 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       const teamLabel = !teams ? '' : !team ? 'Tümü' : team === 'none' ? 'Takımı yok' : teamName(team);
 
       const head = ['Kullanıcı', ...(teams ? ['Takım lideri'] : []), 'Efor', ...ITEMS.map((i) => i.label), 'Post Pre %', 'PP değişim (puan)', 'Savedesk %', 'SD değişim (puan)', 'Total İkna',
-        ...r.buckets.flatMap((b) => [`PP · ${r.label(b)}`, `SD · ${r.label(b)}`]), '45 dk uyarı', ...(withOfficial ? ['Site uyumu'] : []), 'Değerlendirme'];
+        ...r.buckets.flatMap((b) => [`PP · ${r.label(b)}`, `SD · ${r.label(b)}`]), '45 dk uyarı', ...OVER.map((o) => o[1]), ...(withOfficial ? ['Site uyumu'] : []), 'Değerlendirme'];
       const wb = new ExcelJS.Workbook();
       wb.creator = 'Uzman Hedef Takip';
       const ws = wb.addWorksheet('Karne', { views: [{ state: 'frozen', ySplit: 3, xSplit: 1 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
@@ -233,7 +238,7 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       const addRow = (name, tl, x, total = false) => {
         const rt = rates(x.t); const rpv = rates(x.prev);
         const values = [name, ...(teams ? [tl] : []), callsOf(x.t), ...ITEMS.map((i) => x.t[i.code]), p1(rt.pp), pts(rt.pp, rpv.pp), p1(rt.sd), pts(rt.sd, rpv.sd), iknaOf(x.t),
-          ...(x.series || []).flatMap((s) => [p1(s.pp), p1(s.sd)]), x.alerts, ...(withOfficial ? [x.uyum === null || x.uyum === undefined ? null : p1(x.uyum)] : []), (x.notes || []).map((n) => n[1]).join(' · ')];
+          ...(x.series || []).flatMap((s) => [p1(s.pp), p1(s.sd)]), x.alerts, ...OVER.map(([k]) => x[k]), ...(withOfficial ? [x.uyum === null || x.uyum === undefined ? null : p1(x.uyum)] : []), (x.notes || []).map((n) => n[1]).join(' · ')];
         const row = ws.addRow(values);
         row.eachCell({ includeEmpty: true }, (c, k) => {
           const h = head[k - 1];
@@ -252,7 +257,7 @@ export function setupScorecard({ client, root, users, teams, teamName, targets, 
       for (const x of list) addRow(x.u.username, teamName?.(x.u.team_leader_id) || '—', x);
       const sumBy = (b) => { const t = emptyTotals(); for (const x of list) ITEMS.forEach((i) => { t[i.code] += x.by[b][i.code]; }); return rates(t); };
       const prevAll = emptyTotals(); for (const x of list) ITEMS.forEach((i) => { prevAll[i.code] += x.prev[i.code]; });
-      addRow('TOPLAM', '', { t: last.all, prev: prevAll, series: r.buckets.map(sumBy), alerts: last.alerts, uyum: null, notes: [] }, true);
+      addRow('TOPLAM', '', { t: last.all, prev: prevAll, series: r.buckets.map(sumBy), alerts: last.alerts, ...last.over, uyum: null, notes: [] }, true);
 
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement('a');

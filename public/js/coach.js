@@ -1,4 +1,4 @@
-// Uzman yardımcısı: hedefe kalan ikna hesabı; kayıt girmeme uyarısının sınırı (dakika)
+// Uzman yardımcısı: hedefe kalan ikna hesabı; kayıt girmeme ve mola sınırları (dakika)
 
 // Hedefe kalan: oran = ikna / toplam, hedef 0–1. Yeni her ikna hem payı hem paydayı 1 artırır.
 export function toTarget(ikna, total, target) {
@@ -10,3 +10,6 @@ export function toTarget(ikna, total, target) {
 }
 
 export const IDLE_LIMIT = 45;
+export const BREAK_LIMIT = { mola: 10, yemek: 30, gun: 90 }; // veritabanı karşılığı: break_limit() (0022)
+// Saniye → saat:dakika:saniye
+export const hms = (s) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');

@@ -307,3 +307,16 @@ body .break-cards .break-card { margin: 0; display: flex; flex-direction: column
 .v-map select { max-width: 180px; }
 #v-file { width: 100%; max-width: 320px; min-width: 0; }
 label:has(> #v-file) { min-width: 0; max-width: 100%; }
+
+/* Mola aşımı */
+.break-card.over { outline: 3px solid var(--red); outline-offset: -3px; }
+.break-card.over .break-clock, .break-day.over [data-left] b { color: var(--red); }
+body .break-day { margin-bottom: 16px; }
+.break-meter { height: 12px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.break-meter i { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.break-day.over .break-meter i { background: var(--red); }
+.break-alert { position: sticky; top: 10px; z-index: 30; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 18px; border-radius: 14px; background: #b3261e; color: #fff; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.break-alert b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.break-alert .btn { margin-left: auto; background: #fff; color: #8c1d18; border-color: #fff; }
+.idle-part + .idle-part .idle-toggle { border-top: 1px solid rgba(0, 0, 0, .18); }
+@media (min-width: 1100px) { .sc-kpis { grid-template-columns: repeat(5, 1fr); } }

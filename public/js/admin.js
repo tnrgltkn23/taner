@@ -4,7 +4,7 @@ import {
 } from './common.js';
 import { gaugeHtml, startClock, statsHtml } from './kokpit.js';
 import { toTarget } from './coach.js';
-import { setupIdle, renderIdleLog } from './idle.js';
+import { setupIdle, renderIdleLog, renderBreakLog } from './idle.js';
 import { loadForecast, mergeGroups, renderForecast, alertForecast } from './forecast.js';
 import { setupScorecard } from './scorecard.js';
 
@@ -245,6 +245,9 @@ const sortTh = (key, label, left = false) => {
 $('i-day').value = istanbulToday();
 $('i-day').addEventListener('change', () => idleLog().catch((e) => toast(e.message, 'error')));
 const idleLog = () => renderIdleLog($('i-table'), client, $('i-day').value || istanbulToday(), users.filter(teamFilter($('d-team').value)), teamName);
+$('m-day').value = istanbulToday();
+$('m-day').addEventListener('change', () => breakLog().catch((e) => toast(e.message, 'error')));
+const breakLog = () => renderBreakLog($('m-table'), client, $('m-day').value || istanbulToday(), users.filter(teamFilter($('d-team').value)), teamName);
 
 async function renderDaily() {
   const today = istanbulToday();
@@ -253,6 +256,7 @@ async function renderDaily() {
   const day = $('d-day').value;
   const isToday = day === today;
   idleLog().catch((e) => toast(e.message, 'error'));
+  breakLog().catch((e) => toast(e.message, 'error'));
   const uid = $('d-user').value;
   const teamSel = $('d-team').value;
   $('d-title').textContent = `${fmtLong(day)} — ${isToday ? 'bugüne' : 'o güne'} ait skorlar`;

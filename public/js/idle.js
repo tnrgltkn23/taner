@@ -1,17 +1,26 @@
-// 45 dakika uyarısı: sağ alttaki kutu, tarayıcı bildirimi ve uyarı kaydı tablosu (yönetici + takım lideri)
+// Yönetici uyarıları: 45 dakika kayıt girmeyenler, mola aşımındakiler, günlük mola hakkını dolduranlar.
+// Sağ alttaki kutu, tarayıcı bildirimi ve günlük kayıt tabloları.
 import { toast, esc, unwrap, fmtTime } from './common.js';
-import { IDLE_LIMIT } from './coach.js';
+import { IDLE_LIMIT, BREAK_LIMIT, hms } from './coach.js';
+
+const KIND = { mola: 'Mola', yemek: 'Yemek molası' };
+const PARTS = [
+  { title: 'Kayıt girilmiyor', text: (n) => `⏰ ${n} kişi ${IDLE_LIMIT} dakikadır kayıt girmedi`, one: `${IDLE_LIMIT} dakikadır kayıt girmedi`, val: (x) => `${x.minutes} dk` },
+  { title: 'Mola aşımı', text: (n) => `☕ ${n} kullanıcı mola aşımında`, one: 'mola aşımında', val: (x) => `${KIND[x.kind]} ${hms(x.secs)}` },
+  { title: 'Günlük mola hakkı doldu', text: (n) => `⌛ ${n} kullanıcı ${BREAK_LIMIT.gun} dakikalık mola hakkını doldurdu`, one: `${BREAK_LIMIT.gun} dakikalık mola hakkını doldurdu`, val: (x) => hms(x.secs) },
+];
 
 export function setupIdle({ client, team }) {
   const box = document.createElement('aside');
   box.className = 'idle-box hidden';
-  box.innerHTML = '<button type="button" class="idle-toggle" aria-expanded="false"></button><ul hidden></ul>';
+  box.innerHTML = PARTS.map(() => '<div class="idle-part hidden"><button type="button" class="idle-toggle" aria-expanded="false"></button><ul hidden></ul></div>').join('');
   document.body.appendChild(box);
-  const toggle = box.querySelector('.idle-toggle');
-  const ul = box.querySelector('ul');
-  toggle.addEventListener('click', () => {
-    ul.hidden = !ul.hidden;
-    toggle.setAttribute('aria-expanded', String(!ul.hidden));
+  const show = (part, on) => { part.querySelector('ul').hidden = !on; part.querySelector('button').setAttribute('aria-expanded', String(on)); };
+  // Aynı anda tek liste açık kalır
+  box.addEventListener('click', (ev) => {
+    const b = ev.target.closest('.idle-toggle'); if (!b) return;
+    const on = b.getAttribute('aria-expanded') !== 'true';
+    for (const part of box.children) show(part, on && part === b.parentElement);
   });
 
   // Bildirim izni yalnızca tıklamayla istenebilir
@@ -26,30 +35,35 @@ export function setupIdle({ client, team }) {
   });
   paint();
 
-  function notify(text) {
+  function notify(i, text) {
     if (!supported || Notification.permission !== 'granted' || (!document.hidden && document.hasFocus())) return;
     try {
-      const n = new Notification('Kayıt girilmiyor', { body: text, icon: '/img/favicon-64.png?v=2', tag: 'uht-idle', renotify: true });
-      n.onclick = () => { window.focus(); ul.hidden = false; toggle.setAttribute('aria-expanded', 'true'); n.close(); };
+      const n = new Notification(PARTS[i].title, { body: text, icon: '/img/favicon-64.png?v=2', tag: `uht-uyari-${i}`, renotify: true });
+      n.onclick = () => { window.focus(); [...box.children].forEach((part, k) => show(part, k === i)); n.close(); };
     } catch { /* telefon tarayıcıları sayfadan bildirim açtırmaz */ }
   }
 
-  let known = null;
+  const known = PARTS.map(() => null);
   async function run() {
     const { data } = await client.auth.getSession();
     const res = await fetch('/api/mola/admin/idle', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
     if (!res.ok) return;
-    const { list } = await res.json();
-    box.classList.toggle('hidden', !list.length);
-    toggle.textContent = `⏰ ${list.length} kişi ${IDLE_LIMIT} dakikadır kayıt girmedi`;
-    ul.innerHTML = list.map((x) => `<li><b>${esc(x.name)}</b><span>${esc(team?.(x) || '')}</span><em>${x.minutes} dk</em></li>`).join('');
-    const fresh = list.filter((x) => !known?.has(x.id));
-    if (fresh.length) {
-      const text = fresh.length > 3 || !known ? `${fresh.length} kişi ${IDLE_LIMIT} dakikadır kayıt girmedi` : `${fresh.map((x) => x.name).join(', ')} ${IDLE_LIMIT} dakikadır kayıt girmedi`;
-      toast(text, '', { ms: 8000 });
-      notify(text);
-    }
-    known = new Set(list.map((x) => x.id));
+    const { list, breaks = [] } = await res.json();
+    const lists = [list, breaks.filter((x) => x.kind !== 'gun'), breaks.filter((x) => x.kind === 'gun')];
+    box.classList.toggle('hidden', !lists.some((l) => l.length));
+    lists.forEach((l, i) => {
+      const P = PARTS[i], part = box.children[i], key = (x) => x.id + (i === 1 ? x.since : ''), text = P.text(l.length);
+      part.classList.toggle('hidden', !l.length);
+      part.querySelector('button').textContent = text;
+      part.querySelector('ul').innerHTML = l.map((x) => `<li><b>${esc(x.name)}</b><span>${esc(team?.(x) || '')}</span><em>${P.val(x)}</em></li>`).join('');
+      const fresh = l.filter((x) => !known[i]?.has(key(x)));
+      if (fresh.length) {
+        const msg = fresh.length > 3 || !known[i] ? text.slice(text.indexOf(' ') + 1) : `${fresh.map((x) => x.name).join(', ')} ${P.one}`;
+        toast(msg, '', { ms: 8000 });
+        notify(i, msg);
+      }
+      known[i] = new Set(l.map(key));
+    });
   }
   const check = () => run().catch(() => {});
   setInterval(check, 60_000);
@@ -68,4 +82,15 @@ export async function renderIdleLog(table, client, day, people, teamName) {
   table.innerHTML = `<thead><tr><th class="left">Kullanıcı</th>${teamName ? '<th class="left">Takım lideri</th>' : ''}<th>Uyarı sayısı</th><th>En uzun süre</th><th class="left">Uyarı saatleri</th></tr></thead><tbody>${
     list.map(({ u, a, max }) => `<tr><td class="left"><b>${esc(u.username)}</b></td>${teamName ? `<td class="left small">${esc(teamName(u.team_leader_id) || '—')}</td>` : ''}<td class="num"><b>${a.length}</b></td><td class="num">${max} dk</td><td class="left small">${a.map((r) => hm(r.first_at)).join(', ')}</td></tr>`).join('')
     || `<tr><td colspan="${teamName ? 5 : 4}" class="empty">Bu gün için uyarı kaydı yok.</td></tr>`}</tbody>`;
+}
+
+// Seçilen gün mola sınırını aşanlar (10 dk mola, 30 dk yemek, 90 dk günlük toplam)
+export async function renderBreakLog(table, client, day, people, teamName) {
+  const rows = unwrap(await client.rpc('break_report', { p_day: day }));
+  const list = people.map((u) => ({ u, r: rows.find((r) => r.user_id === u.id) })).filter((x) => x.r)
+    .map((x) => ({ ...x, n: x.r.items.length + (x.r.day_over ? 1 : 0), total: x.r.mola_secs + x.r.yemek_secs })).sort((x, y) => y.n - x.n || y.total - x.total);
+  const item = (i) => `${KIND[i.kind]} ${fmtTime(i.at).slice(0, 5)}: ${i.forgotten ? 'dönüş yapılmadı' : hms(i.secs) + (i.open ? ' (sürüyor)' : '')}`;
+  table.innerHTML = `<thead><tr><th class="left">Kullanıcı</th><th class="left">Takım lideri</th><th>Aşım sayısı</th><th>Mola</th><th>Yemek molası</th><th>Günlük toplam</th><th class="left">Aşımlar</th></tr></thead><tbody>${
+    list.map(({ u, r, n, total }) => `<tr><td class="left"><b>${esc(u.username)}</b></td><td class="left small">${esc(teamName(u.team_leader_id) || '—')}</td><td class="num"><b>${n}</b></td><td class="num">${hms(r.mola_secs)}</td><td class="num">${hms(r.yemek_secs)}</td><td class="num">${r.day_over ? `<span class="pill red">${hms(total)}</span>` : hms(total)}</td><td class="left small">${r.items.map(item).concat(r.day_over ? [`${BREAK_LIMIT.gun} dk hak doldu`] : []).join(', ')}</td></tr>`).join('')
+    || '<tr><td colspan="7" class="empty">Bu gün mola aşımı yok.</td></tr>'}</tbody>`;
 }
