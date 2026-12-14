@@ -218,6 +218,62 @@ html[data-theme=kokpit] body.login-page .login-card .seg { --ctl: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .gauge .needle { transition: none; } html[data-theme=kokpit] body.app .counters .counter { transition: none; } }
 
+/* Koyu Mod düğmesi: açıkken beyaz daire, kapalıyken gri (js/gorunum.js) */
+.dark-switch { display: inline-flex; align-items: center; gap: 9px; border: 0; padding: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.work-head .dark-switch { margin-left: auto; }
+.work-head .spacer ~ .dark-switch { margin-left: 4px; }
+.ds-ring { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #d3dbdf; color: #3a464d; transition: transform .2s; }
+.dark-switch[aria-checked=true] .ds-ring { background: #fff; color: #0d0f11; }
+.dark-switch:active .ds-ring { transform: scale(.9); }
+.dark-switch:focus-visible { outline: 0; }
+.dark-switch:focus-visible .ds-ring { outline: 3px solid var(--hot); outline-offset: 2px; }
+.ds-ring svg { width: 25px; height: 25px; }
+.ds-text { line-height: 1.2; }
+.ds-text b, .ds-text small { display: block; font-size: 13px; }
+.ds-text b { font-weight: 600; }
+.ds-text small { color: var(--muted); }
+.login-wrap > .dark-switch { position: absolute; top: 20px; right: 24px; z-index: 5; }
+@media (max-width: 820px) { .work-head .spacer ~ .dark-switch { margin-left: auto; } .work-head .ds-text { display: none; } .login-wrap > .dark-switch { top: 16px; right: 16px; color: #fff; } .login-wrap > .dark-switch .ds-text { display: none; } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
+
+/* Kokpit, açık görünüm: cihaz açık moddayken ya da Koyu Mod kapatılınca */
+html[data-theme=kokpit] { background: var(--bg); }
+html[data-theme=kokpit][data-mode=light], html[data-theme=kokpit][data-mode=light] body {
+  color-scheme: light;
+  --brand: #5fd394; --on-brand: #07261a; --brand-hover: #7ce0a9; --brand-soft: #d9f4e5; --hot: #0f6a43;
+  --navy: #1b2226; --navy-2: #37434a; --navy-soft: #d9f4e5; --block: #20272b; --on-block: #f6f8f8; --block-muted: #bcc6cb;
+  --green: #5fd394; --green-dark: #7ce0a9; --bg: #e8ecee; --surface: #fff; --surface-2: #f1f4f5; --head: #eef2f3; --border: #ccd5d9;
+  --line: #ccd5d9; --text: #1b2226; --muted: #526069; --side: #fff; --side-ink: #43515a; --side-hover: #e9eef0;
+  --ok: #12704a; --ok-soft: #dcf4e7; --red: #b5281f; --red-soft: #fde4e0; --amber: #775000; --amber-soft: #ffefcb;
+  --up: #12704a; --down: #b5281f;
+}
+html[data-theme=kokpit][data-mode=light] body.app { background: radial-gradient(90% 620px at 50% 0, #fff, transparent 78%) no-repeat, var(--bg); }
+html[data-theme=kokpit][data-mode=light] body.app .side { box-shadow: 0 12px 34px rgba(27, 34, 38, .2); }
+html[data-theme=kokpit][data-mode=light] body.app .target-card .t-col { color: var(--text); }
+html[data-theme=kokpit][data-mode=light] body.app .target-card .t-col .goal-items { color: var(--muted); }
+html[data-theme=kokpit][data-mode=light] body.app .target-card .t-col .goal-items b { color: var(--text); }
+html[data-mode=light] .gauge .face { fill: #fff; stroke: #bcc7cc; }
+html[data-mode=light] .gauge .ring { stroke: #d6dee1; }
+html[data-mode=light] .gauge :is(path.g, line.g) { stroke: #23a566; }
+html[data-mode=light] .gauge line.n { stroke: #1b2226; }
+html[data-mode=light] .gauge text.n { fill: #1b2226; }
+html[data-mode=light] .gauge text.m { fill: #526069; }
+html[data-mode=light] .gauge .hub { fill: #dfe5e8; stroke: #a9b5bb; }
+html[data-mode=light] .gauge .needle { filter: drop-shadow(0 2px 3px rgba(27, 34, 38, .3)); }
+html[data-mode=light] .gauge .needle path { fill: #ee5f12; }
+html[data-mode=light] .gauge-note { background: #dfe5e8; color: #1b2226; }
+html[data-mode=light] .gauge.ok .gauge-note { background: #cdf0dc; color: #0b5535; }
+html[data-mode=light] .gauge.low .gauge-note { background: #fbd9d3; color: #8c1d14; }
+html[data-theme=kokpit][data-mode=light] body.app .gsm-bar { background: #fff; box-shadow: inset 0 2px 8px rgba(27, 34, 38, .1); }
+html[data-theme=kokpit][data-mode=light] body.app .gsm-bar:focus-within { border-color: #23a566; }
+html[data-theme=kokpit][data-mode=light] body.app .gsm-bar #gsm { color: #1b2226; }
+html[data-theme=kokpit][data-mode=light] body.app .gsm-bar #gsm::placeholder { color: #8d9aa1; }
+html[data-theme=kokpit][data-mode=light] body.app .gsm-bar #gsm.invalid { color: var(--red); }
+html[data-theme=kokpit][data-mode=light] body.app .counters .counter:not(:first-child) { background: linear-gradient(180deg, #fff, #eff3f4); border-color: #c3cdd2; border-bottom-color: #a9b5bb; }
+html[data-theme=kokpit][data-mode=light] body.app .counters .counter:not(:first-child) :is(.value, .name) { color: #1b2226; }
+html[data-theme=kokpit][data-mode=light] body.app .counters .counter:not(:first-child) .btn { background: #d9e1e4; border-color: #b3bfc5; color: #1b2226; }
+html[data-theme=kokpit][data-mode=light] body.app .counters .counter:hover { filter: brightness(1.03); }
+
 /* ================= Mola ekranları (yönetici sayfasındaki çerçeve) ================= */
 html[data-theme].embed, html[data-theme].embed body.admin-page { background: var(--bg) !important; color: var(--text) !important; font-family: var(--face) !important; --primary: var(--brand); --accent: var(--brand); --ink: var(--text); --card: var(--surface); }
 html[data-theme].embed .admin-page :is(h2, h3, strong, b, th, td, .day-date) { color: var(--text) !important; }
