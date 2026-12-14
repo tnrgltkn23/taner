@@ -107,9 +107,9 @@ html[data-theme=pusula] body.app :is(.side-nav button, .side-link) { border-radi
 /* ================= Kokpit: ibreli göstergeler, ışıklı uzman kutuları, menü altta ================= */
 html[data-theme=kokpit], html[data-theme=kokpit] body {
   color-scheme: dark;
-  --brand: #ff7d33; --on-brand: #261003; --brand-hover: #ff9a5e; --brand-soft: #47332a; --hot: #ffab78;
-  --navy: #f2f0ea; --navy-2: #d9d7d1; --navy-soft: #47332a; --block: #14171a; --on-block: #f2f0ea; --block-muted: #b3bbc1;
-  --green: #ff7d33; --green-dark: #ff9a5e; --bg: #1d2124; --surface: #282d31; --surface-2: #31373c; --head: #22272a; --border: #434b51;
+  --brand: #69d99b; --on-brand: #08261a; --brand-hover: #8ae8b4; --brand-soft: #263f36; --hot: #86e8b1;
+  --navy: #f2f0ea; --navy-2: #d9d7d1; --navy-soft: #263f36; --block: #14171a; --on-block: #f2f0ea; --block-muted: #b3bbc1;
+  --green: #69d99b; --green-dark: #8ae8b4; --bg: #1d2124; --surface: #282d31; --surface-2: #31373c; --head: #22272a; --border: #434b51;
   --line: #434b51; --text: #f2f0ea; --muted: #b3bbc1; --side: #101315; --side-ink: #b9c1c7; --side-hover: #2b3136;
   --ok: #69d99b; --ok-soft: #1f4433; --red: #ff9a8c; --red-soft: #512b27; --amber: #ffd27a; --amber-soft: #4a3d22;
   --radius: 16px; --ctl: 12px; --shadow: none; --up: #86e8b1; --down: #ffaca0; --gauge: #ff7d33;
@@ -134,6 +134,7 @@ html[data-theme=kokpit] body.app .nav-badge { margin-left: 2px; }
 @media (max-width: 1560px) { html[data-theme=kokpit] body.app:not(.guide) :is(.side-nav button, .side-link) svg { display: none; } }
 @media (max-width: 1240px) and (min-width: 901px) { html[data-theme=kokpit] body.app:not(.guide) :is(.side-nav button, .side-link) { padding: 11px 9px; font-size: 13px; } }
 html[data-theme=kokpit] body.app #toast { bottom: 86px; }
+html[data-theme=kokpit] body.app .idle-toggle { background: #ffc94d; color: #2b1f00; }
 html[data-theme=kokpit] body.app .idle-box { bottom: 84px; width: min(320px, calc(100% - 40px)); }
 html[data-theme=kokpit] body.app .remind { bottom: 84px; }
 
@@ -207,12 +208,12 @@ html[data-theme=kokpit] body.app .gsm-bar #gsm-hint { flex: 0 1 330px; }
 html[data-theme=kokpit] body.app .groups .card { background: none; border: 0; padding: 0; }
 html[data-theme=kokpit] body.app .counters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 html[data-theme=kokpit] body.app .counters .counter { position: relative; align-items: center; gap: 2px; padding: 16px 8px 12px; border: 1px solid #515a61; border-bottom: 5px solid #0f1214; border-radius: 16px; background: linear-gradient(180deg, #3d454b, #2d3337); transition: transform .08s; }
-html[data-theme=kokpit] body.app .counters .counter:first-child { background: linear-gradient(180deg, #ff9350, #f0691c); border-color: #ffb182; border-bottom-color: #8f3606; }
+html[data-theme=kokpit] body.app .counters .counter:first-child { background: linear-gradient(180deg, #7fe3ab, #4dbf81); border-color: #a5f0c5; border-bottom-color: #1d5c3d; }
 html[data-theme=kokpit] body.app .counters .counter:hover { filter: brightness(1.1); }
 html[data-theme=kokpit] body.app .counters .counter:active { transform: translateY(3px); }
 html[data-theme=kokpit] body.app .counter .value { order: -1; font-size: 52px; font-weight: 600; letter-spacing: 0; color: #f2f0ea; }
 html[data-theme=kokpit] body.app .counter .name { font-size: 15px; color: #f2f0ea; }
-html[data-theme=kokpit] body.app .counters .counter:first-child :is(.value, .name, .btn) { color: #261003; }
+html[data-theme=kokpit] body.app .counters .counter:first-child :is(.value, .name, .btn) { color: #08261a; }
 html[data-theme=kokpit] body.app .counter .btn { position: static; min-height: 0; padding: 0; border: 0; background: none; color: #f2f0ea; font-size: 14px; font-weight: 600; }
 html[data-theme=kokpit] body.app .counter .btn::after { content: ''; position: absolute; inset: 0; border-radius: 15px; }
 html[data-theme=kokpit] body.app .counter .btn:focus-visible { outline: 0; }
