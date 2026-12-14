@@ -171,8 +171,8 @@ html[data-theme=kokpit] body.app .target-card .goal-items { justify-content: cen
 .cockpit-mid dd { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
 
 /* Uzmanda ekleme tuşları kaydırmadan görünsün: gösterge ekranın boyuna göre küçülür */
-@media (min-width: 821px) { :is(#r-pp, #r-sd) .gauge { max-width: clamp(220px, calc((100vh - 480px) * 1.22), 470px); } }
-@media (min-width: 821px) and (max-height: 780px) { .cockpit-mid img { width: 72px; height: 72px; } .cockpit-clock { font-size: 44px; } .gauge-note { font-size: 17px; padding: 5px 12px; white-space: nowrap; } }
+@media (min-width: 821px) { :is(#r-pp, #r-sd) .gauge { max-width: clamp(220px, calc((100vh - 515px) * 1.22), 470px); } }
+@media (min-width: 821px) and (max-height: 780px) { html[data-theme=kokpit] body.app .counter .value { font-size: 42px; } html[data-theme=kokpit] body.app .counters .counter { padding-top: 9px; } html[data-theme=kokpit] body.app .groups .group h2 { margin-bottom: 8px; } .cockpit-mid img { width: 72px; height: 72px; } .cockpit-clock { font-size: 44px; } .gauge-note { font-size: 17px; padding: 5px 12px; white-space: nowrap; } }
 
 /* Uzman kutuları */
 .pilot-team { margin: 16px 0 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
@@ -207,14 +207,15 @@ html[data-theme=kokpit] body.app .gsm-bar #gsm.invalid { color: var(--red); }
 html[data-theme=kokpit] body.app .gsm-bar #gsm-hint { flex: 0 1 330px; }
 html[data-theme=kokpit] body.app .groups .card { background: none; border: 0; padding: 0; }
 html[data-theme=kokpit] body.app .counters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-html[data-theme=kokpit] body.app .counters .counter { position: relative; align-items: center; gap: 2px; padding: 16px 8px 12px; border: 1px solid #515a61; border-bottom: 5px solid #0f1214; border-radius: 16px; background: linear-gradient(180deg, #3d454b, #2d3337); transition: transform .08s; }
+html[data-theme=kokpit] body.app .counters .counter { position: relative; align-items: center; gap: 2px; padding: 12px 10px 10px; border: 1px solid #515a61; border-bottom: 5px solid #0f1214; border-radius: 16px; background: linear-gradient(180deg, #3d454b, #2d3337); transition: transform .08s; }
 html[data-theme=kokpit] body.app .counters .counter:first-child { background: linear-gradient(180deg, #7fe3ab, #4dbf81); border-color: #a5f0c5; border-bottom-color: #1d5c3d; }
 html[data-theme=kokpit] body.app .counters .counter:hover { filter: brightness(1.1); }
 html[data-theme=kokpit] body.app .counters .counter:active { transform: translateY(3px); }
 html[data-theme=kokpit] body.app .counter .value { order: -1; font-size: 52px; font-weight: 600; letter-spacing: 0; color: #f2f0ea; }
 html[data-theme=kokpit] body.app .counter .name { font-size: 15px; color: #f2f0ea; }
-html[data-theme=kokpit] body.app .counters .counter:first-child :is(.value, .name, .btn) { color: #08261a; }
-html[data-theme=kokpit] body.app .counter .btn { position: static; min-height: 0; padding: 0; border: 0; background: none; color: #f2f0ea; font-size: 14px; font-weight: 600; }
+html[data-theme=kokpit] body.app .counters .counter:first-child :is(.value, .name) { color: #08261a; }
+html[data-theme=kokpit] body.app .counters .counter .btn { position: static; width: 100%; min-height: 46px; margin-top: 8px; padding: 0 8px; border: 1px solid #6b767e; border-radius: 11px; background: #505a61; color: #fff; font-size: 18px; font-weight: 700; }
+html[data-theme=kokpit] body.app .counters .counter:first-child .btn { border-color: #08261a; background: #0b3222; color: #c9f7dc; }
 html[data-theme=kokpit] body.app .counter .btn::after { content: ''; position: absolute; inset: 0; border-radius: 15px; }
 html[data-theme=kokpit] body.app .counter .btn:focus-visible { outline: 0; }
 html[data-theme=kokpit] body.app .counter .btn:focus-visible::after { outline: 3px solid #ffc94d; outline-offset: 2px; }
@@ -227,13 +228,15 @@ html[data-theme=kokpit] body.login-page .login-card .seg { --ctl: 11px; }
   .cockpit-mid dl { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .cockpit-mid dl div { flex-direction: column-reverse; align-items: flex-start; gap: 0; }
   .cockpit-mid dt { font-size: 13px; }
-  .gauge text.m { font-size: 33px; }
+  .gauge text.m { font-size: 30px; }
   .gauge-note { width: auto; min-width: 0; padding: 6px 8px; font-size: 15px; }
   .pilots { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
   html[data-theme=kokpit] body.app .gsm-bar { flex-wrap: wrap; gap: 0; padding: 10px 16px; }
   html[data-theme=kokpit] body.app .gsm-bar #gsm { flex: 1 0 100%; font-size: 36px; letter-spacing: .07em; }
   html[data-theme=kokpit] body.app .gsm-bar #gsm-hint { flex: 1 0 100%; }
   html[data-theme=kokpit] body.app .counters { gap: 8px; }
+  html[data-theme=kokpit] body.app .counters .counter { padding: 12px 8px 9px; }
+  html[data-theme=kokpit] body.app .counters .counter .btn { min-height: 50px; }
   html[data-theme=kokpit] body.app .counter .value { font-size: 42px; }
   html[data-theme=kokpit] body.app .counter .name { font-size: 13.5px; }
 }

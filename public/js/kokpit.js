@@ -19,7 +19,7 @@ export function gaugeHtml({ label, rate, target, note = '' }) {
   return `<div class="gauge ${state}"><svg viewBox="24 12 452 366" role="img" aria-label="${esc(label)} ${pct(rate)}, hedef ${pct(target)}">
     <circle cx="250" cy="235" r="215" class="face"/><path d="${arc(0, 1, 204)}" class="ring"/>${goal < 1 ? `<path d="${arc(goal, 1, 204)}" class="ring g"/>` : ''}${ticks}
     <line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="g" stroke-width="7"/>
-    <g class="needle" style="transform:rotate(${(R0 + Math.min(1, Math.max(0, rate || 0)) * SWEEP).toFixed(1)}deg)"><path d="M232 228L418 233.4V236.6L232 242Z"/></g><circle cx="250" cy="235" r="25" class="hub"/>
+    ${rate === null ? '' : `<g class="needle" style="transform:rotate(${(R0 + Math.min(1, Math.max(0, rate || 0)) * SWEEP).toFixed(1)}deg)"><path d="M232 228L418 233.4V236.6L232 242Z"/></g>`}<circle cx="250" cy="235" r="25" class="hub"/>
     <text x="250" y="300" font-size="24" class="m">${esc(label)}, hedef ${pct(target)}</text><text x="250" y="361" font-size="64" class="n v">${pct(rate)}</text></svg><p class="gauge-note">${esc(note)}</p></div>`;
 }
 
