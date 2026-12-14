@@ -92,6 +92,11 @@
   ],
   "redirects": [
     {
+      "source": "/takim",
+      "destination": "/yonetici",
+      "permanent": false
+    },
+    {
       "source": "/mola/",
       "destination": "/yonetici",
       "permanent": false

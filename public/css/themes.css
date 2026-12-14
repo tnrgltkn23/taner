@@ -27,7 +27,6 @@ html[data-theme] body.app #fb-msg { border-radius: min(var(--ctl), 16px); }
 html[data-theme] body:is(.app, .login-page) .btn.green { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 html[data-theme] body:is(.app, .login-page) .btn.green:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
 html[data-theme] body.app .btn.navy { background: var(--block); border-color: var(--block); color: var(--on-block); }
-html[data-theme] body.app .btn.ghost { background: var(--surface); }
 html[data-theme] body.app .btn.danger { border-color: var(--red); }
 html[data-theme] body.app .seg { background: var(--surface-2); border: 1px solid var(--border); border-radius: calc(var(--ctl) + 4px); }
 html[data-theme] body.app .seg button { border-radius: var(--ctl); }
@@ -109,8 +108,6 @@ html[data-theme=pusula] body.app .card { border-color: transparent; }
 html[data-theme=pusula] body.app .kpi { border-radius: 20px; border-color: transparent; }
 html[data-theme=pusula] body.app :is(.counter, .rate-box) { border-radius: 20px; border-color: transparent; background: var(--surface-2); }
 html[data-theme=pusula] body.app .counters .counter { border-color: transparent; }
-html[data-theme=pusula] body.app .rate-box.ok { background: var(--ok-soft); }
-html[data-theme=pusula] body.app .rate-box.low { background: var(--red-soft); }
 html[data-theme=pusula] body.app .kpi .val { font-weight: 800; font-size: 34px; }
 html[data-theme=pusula] body.app .work-head h1 { font-size: 30px; font-weight: 800; }
 html[data-theme=pusula] body.app .side-foot { border-top-color: var(--border); }

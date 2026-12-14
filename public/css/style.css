@@ -39,15 +39,10 @@ button, input, select { font: inherit; }
 .spacer { flex: 1; }
 
 /* Üst bar ve sekmeler */
-.topbar { background: #fff; color: var(--text); position: sticky; top: 0; z-index: 20; border-bottom: 3px solid var(--brand); box-shadow: var(--shadow); }
-.topbar-inner { max-width: 1200px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
 .brand { font-weight: 700; letter-spacing: .2px; display: flex; align-items: center; gap: 10px; }
 .brand img { height: 34px; width: auto; display: block; }
 .brand .app { color: var(--navy); font-size: 15px; padding-left: 12px; border-left: 2px solid var(--border); }
-.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-.tabs button { background: transparent; color: var(--navy); border: 0; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
-.tabs button:hover { background: var(--brand-soft); }
-.tabs button.active { background: var(--green); color: #fff; }
 .who { font-size: 13px; color: var(--muted); font-weight: 600; }
 .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .live .dot { width: 8px; height: 8px; border-radius: 50%; background: #b4bcba; }
@@ -70,8 +65,6 @@ main { max-width: 1200px; margin: 0 auto; padding: 20px; }
 .btn.danger { color: var(--red); border-color: #f2b8b8; }
 .btn.danger:hover { background: var(--red-soft); }
 .btn.sm { padding: 4px 10px; font-size: 13px; }
-.btn.ghost { background: #fff; border-color: var(--border); color: var(--navy); }
-.btn.ghost:hover { background: var(--brand-soft); }
 input[type=text], input[type=password], input[type=number], input[type=date], input[type=month], input[type=tel], select {
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #fff; min-width: 0; color: var(--text);
 }
@@ -136,7 +129,6 @@ tfoot td { border-bottom: 0; padding-top: 10px; }
 /* Resmi rapor karşılaştırması: site resmiden az (eksik giriş) / fazla */
 td.gap-low { background: var(--red-soft); color: var(--red); font-weight: 700; }
 td.gap-high { background: var(--amber-soft); color: var(--amber); font-weight: 700; }
-.cmp-table td, .cmp-table th { text-align: center; }
 td .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: nowrap; }
 select.team-sel { max-width: 180px; padding: 4px 8px; font-size: 13px; }
 input[type=time] { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #fff; color: var(--text); }
@@ -159,13 +151,6 @@ input[type=time] { border: 1px solid var(--border); border-radius: 8px; padding:
 .counter .name { font-weight: 700; font-size: 14px; color: var(--navy); }
 .counter .value { font-size: 34px; font-weight: 800; line-height: 1; }
 .counter .btn { padding: 12px; font-size: 16px; }
-.rate-box { border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; border: 2px solid var(--border); background: var(--surface-2); text-align: center; }
-.rate-box .lbl { font-weight: 700; font-size: 13px; color: var(--muted); }
-.rate-box .val { font-size: 32px; font-weight: 800; }
-.rate-box.ok { border-color: var(--ok); background: var(--ok-soft); }
-.rate-box.ok .val { color: var(--ok); }
-.rate-box.low { border-color: var(--red); background: var(--red-soft); }
-.rate-box.low .val { color: var(--red); }
 
 .gsm-bar { margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .gsm-bar input { font-size: 22px; letter-spacing: 2px; width: 240px; font-weight: 700; padding: 10px 14px; }
@@ -188,7 +173,6 @@ tr:hover td { background: #f8fbfa; }
 tr.total:hover td { background: var(--navy-soft); }
 td.editable { cursor: pointer; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
 td.editable:hover { background: var(--amber-soft) !important; }
-.gsm-list { display: flex; flex-direction: column; gap: 2px; font-family: Consolas, monospace; font-size: 13px; }
 .empty { text-align: center; padding: 28px; color: var(--muted); }
 .pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
 .pill.green { background: var(--ok-soft); color: var(--ok); }
@@ -229,7 +213,6 @@ td.editable:hover { background: var(--amber-soft) !important; }
 @media (max-width: 560px) {
   main { padding: 12px; }
   .counters { grid-template-columns: repeat(3, 1fr); }
-  .counters .rate-box { grid-column: 1 / -1; }
   .gsm-bar input { width: 100%; }
   .kpis, .target-card .targets { grid-template-columns: 1fr; }
 }
@@ -243,53 +226,16 @@ body.scene .home-head h1, body.scene .home-head p, body.scene .section-title, bo
 body.scene .section-title { border-left-color: var(--brand); }
 
 /* Yönetici ekranı: KPI Performans sayfasının düzeni (manzaralı üst bölüm + hap sekmeler) */
-body.kpi-like { background: #f7f7f7; }
-.hero-scene { position: relative; min-height: 340px; color: #fff; overflow: hidden;
-  background: linear-gradient(180deg, #0b183079, #142b4960 58%, #081421c4), url('/portal/dusk-open.webp') center 67% / cover no-repeat, #1b2a4a; }
-.hero-scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(180deg, transparent, #f7f7f7); }
-.hero-nav { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.hero-logo img { height: 72px; width: auto; display: block; }
-.hero-link { color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 10px; border: 0; background: transparent; cursor: pointer; font-family: inherit; }
-.hero-link:hover { background: rgba(255,255,255,.12); }
-.hero-link.active { background: #8b3dff; }
-.hero-scene .live { color: #e8ecff; }
-.hero-text { position: relative; z-index: 2; text-align: center; max-width: 720px; margin: 18px auto 0; padding: 0 20px 80px; }
-.hero-text h1 { font-family: Georgia, 'Playfair Display', serif; font-weight: 500; font-size: 42px; letter-spacing: -.5px; }
-.hero-text p { margin: 12px 0 0; font-size: 16px; color: #eef1ff; }
-.hero-mascot { position: absolute; right: 8%; bottom: 40px; height: 230px; z-index: 1; pointer-events: none; }
-.page-head { max-width: 1200px; margin: -20px auto 0; padding: 0 20px; position: relative; z-index: 3; }
+
 .page-title { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .page-title h1 { font-family: Georgia, 'Playfair Display', serif; font-weight: 500; font-size: 34px; color: #1f2340; }
-.pill-tabs { display: flex; gap: 6px; flex-wrap: wrap; background: #fff; border: 1px solid #e7e4ef; border-radius: 999px; padding: 6px; box-shadow: 0 4px 18px rgba(30,20,60,.06); }
-.pill-tabs button { border: 1px solid transparent; background: transparent; color: #2b2b3c; font-weight: 600; font-size: 14px; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
-.pill-tabs button:hover { background: #f3eefe; }
-.pill-tabs button.active { background: #8b3dff; color: #fff; }
-body.kpi-like main { padding-top: 18px; }
-@media (max-width: 760px) { .hero-mascot { display: none; } .hero-text h1 { font-size: 30px; } }
 
 /* Giriş: yönetici ekranının manzarası ve logosu */
 .login-wrap { position: relative; overflow: hidden; background: linear-gradient(180deg, #0b183079, #142b4960 58%, #081421c4), url('/portal/dusk-open.webp') center 67% / cover no-repeat, #1b2a4a; }
 .login-wrap .login-card { position: relative; z-index: 2; }
 .login-logo { height: 140px; width: auto; }
-.login-wrap .hero-mascot { bottom: 8%; }
 
 /* Uzman ve yönetici ekranları: sitenin mor tema renkleri */
-body.kpi-like {
-  --brand: #8b3dff; --brand-soft: #f3eefe; --navy: #2e2258; --navy-2: #241a47; --navy-soft: #f3eefe;
-  --green: #8b3dff; --green-dark: #6f2ee0; --border: #e7e1f3;
-}
-body.kpi-like .target-card { background: linear-gradient(135deg, #2e2258, #4b2a8f); border-left-color: #b98cff; }
-body.kpi-like .target-card .t b { color: #d9c2ff; }
-body.kpi-like .kpi { border-top-color: #8b3dff; }
-body.kpi-like .kpi.ok { border-top-color: var(--ok); }
-body.kpi-like .kpi.low { border-top-color: var(--red); }
-body.kpi-like th { background: #2e2258; }
-body.kpi-like th.sorted { background: #6f2ee0; }
-body.kpi-like tr.total td { background: #f3eefe; border-top-color: #8b3dff; }
-body.kpi-like .label-navy { background: #2e2258; }
-body.kpi-like .seg button.active { background: #8b3dff; }
-body.kpi-like .section-title, body.kpi-like .group h2 { border-left-color: #8b3dff; }
-
 
 /* Doğum günü banner'ı (giriş ekranı) */
 .login-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
@@ -310,24 +256,14 @@ body.kpi-like .section-title, body.kpi-like .group h2 { border-left-color: #8b3d
 
 /* Mobil: sekmeler tek satırda yatay kaydırılır (büyük oval olmaz) */
 @media (max-width: 760px) {
-  .pill-tabs { flex-wrap: nowrap; overflow-x: auto; border-radius: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-  .pill-tabs::-webkit-scrollbar { display: none; }
-  .pill-tabs button { flex: 0 0 auto; white-space: nowrap; padding: 8px 14px; }
   .page-title h1 { font-size: 26px; }
-  .hero-nav { padding: 10px 14px; }
-  .hero-logo img { height: 52px; }
-  .hero-text { padding-bottom: 60px; }
 }
 
 /* Hedefe kalan ve akıllı hatırlatma (uzman) */
-.rate-box .goal { font-size: 12px; font-weight: 700; color: var(--navy); line-height: 1.25; }
 
 /* Yönetici: hedef kartında adetler ve kayıt girmeyenler uyarısı */
 .target-card .goal-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 13px; color: #e6dcff; }
 .target-card .goal-items b { color: #fff; }
-.target-card .goal-note { margin-top: 6px; text-align: center; font-weight: 700; color: #fff; }
-.target-card .goal-note.up { color: #7fe0a0; }
-.target-card .goal-note.down { color: #ffd34d; }
 .idle-box { position: fixed; right: 20px; bottom: 20px; z-index: 55; width: min(360px, calc(100% - 40px)); background: #fff; border: 1px solid #e7e1f3; border-radius: 16px; box-shadow: 0 16px 50px rgba(40, 10, 90, .28); overflow: hidden; }
 .idle-toggle { width: 100%; border: 0; background: #8b3dff; color: #fff; font: inherit; font-weight: 700; padding: 12px 16px; cursor: pointer; text-align: left; }
 .idle-box ul { list-style: none; margin: 0; padding: 4px 0; max-height: 300px; overflow: auto; }

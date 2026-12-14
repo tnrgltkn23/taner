@@ -226,6 +226,3 @@ export function setupTabs(nav, onChange) {
     onChange(b.dataset.tab);
   });
 }
-
-// Oranı dolduran, hedefi çizgiyle gösteren çubuk (0–1 arası değerler)
-export const meterHtml = (rate, target) => `<div class="meter ${rate !== null && rate >= target ? 'ok' : ''}" aria-hidden="true"><i style="width:${Math.min(100, Math.max(0, (rate || 0) * 100))}%"></i><u style="left:${Math.min(100, target * 100)}%"></u></div>`;

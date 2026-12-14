@@ -4,19 +4,27 @@ Uzmanların günlük Post Pre ve Savedesk adetlerini GSM numarasıyla kaydettiğ
 
 | | |
 |---|---|
-| Site | https://taner-uw8t.vercel.app |
-| Yönetici | https://taner-uw8t.vercel.app/yonetici |
-| Sağlık kontrolü | https://taner-uw8t.vercel.app/api/health |
+| Site | https://taner-eren.vercel.app |
+| Yönetici | https://taner-eren.vercel.app/yonetici |
+| Sağlık kontrolü | https://taner-eren.vercel.app/api/health |
 | GitHub | https://github.com/tnrgltkn23/taner |
-| Supabase | https://supabase.com/dashboard/project/zexgsgdhllguscyhlbfc |
+| Supabase | https://supabase.com/dashboard/project/mzppkijyczxctljopjqv |
 
 ## Ekranlar
-- **Giriş:** uzman = kullanıcı adı (küçük harf, Türkçe karakter yok) + 5 haneli şifre; yönetici = yalnızca şifre.
-- **Günlük Skor (uzman):** hedef kartı, 6 sayaç (484 İkna, 484 Geçiş, 14271, 16234 İkna, 16234 İptal, 17891), her "Ekle" için 10 haneli GSM zorunlu, aynı GSM tekrarında Evet/Hayır onayı, 10 saniye içinde geri alma, hedefe göre kırmızı/yeşil oran.
-- **Geçmiş Skorlarım (uzman):** seçilen günün adetleri ve kalem bazında GSM listesi.
-- **Günlük Skor (yönetici):** Tümü → kullanıcı bazında toplamlar ve oranlar (GSM yok); tek kullanıcı → GSM bazında kayıtlar, altta genel toplam, düzeltme ve silme.
-- **Geçmiş Skorlar (yönetici):** ay seçimi, gün gün toplamlar ve oranlar, tek kullanıcıda hücre düzeltme.
-- **Yönetici Paneli:** hedef kartı, bakım modu, kullanıcı ekle/sil/şifre değiştir, yönetici şifresi, son işlemler.
+**Uzman** (`/uzman`)
+- **Günlük Skor:** 6 sayaç (484 İkna, 484 Geçiş, 14271, 16234 İkna, 16234 İptal, 17891); her "Ekle" için 10 haneli GSM, aynı GSM'de onay, 10 saniye içinde geri alma, hedefe göre oran.
+- **Geçmiş Skorlarım, Karnem, Geri Bildirimlerim**
+- **Mola Takip:** Günlük (mola ve yemek molası sayacı) ve Aylık (gün gün dakika).
+- **İkna Rehberi** (`/ikna/`): videolar ve sunum.
+
+**Yönetici ve takım lideri** (`/yonetici`)
+- **Ana Sayfa:** genel oran, gün sonu tahmini, 45 dakikadır kayıt girmeyenler.
+- **KPI Takip:** Günlük Skor, Geçmiş Skor, Karne, Resmi Rapor (yalnızca üst yönetici).
+- **Geri Bildirim**
+- **Ayarlar:** hedefler, bakım modu, kullanıcılar, vardiya Excel'i, takım liderleri, yarışmalar, yedekler, şifreler.
+- **Giriş Kayıtları** (yalnızca üst yönetici)
+
+45 dakika uyarısı ve gün sonu tahmini, Ayarlar'dan her hafta yüklenen vardiya Excel'ini okur. Vardiya yüklü değilse ikisi de çalışmaz.
 
 ## Oranlar
 - Post Pre % = 484 İkna ÷ (484 İkna + 484 Geçiş + 14271)
@@ -31,7 +39,7 @@ Uzmanların günlük Post Pre ve Savedesk adetlerini GSM numarasıyla kaydettiğ
 - `SUPABASE_SECRET_KEY` ve `CRON_SECRET` yalnızca Vercel ortam değişkenlerinde.
 
 ## Kurulum
-1. `supabase/migrations/0001_schema.sql` SQL Editor'de çalıştırılır.
+1. `supabase/migrations` altındaki dosyalar sırayla SQL Editor'de çalıştırılır. 0004 depoda yok; `mola_plans`, `portal_settings` ve `users.full_name` gibi alanları o ekliyordu.
 2. Kullanıcılar yönetici panelinden eklenir (ilk yüklemede Dash listesi hash'lenmiş olarak ayrı bir SQL ile aktarıldı; o dosya depoda tutulmaz).
 3. Vercel ortam değişkenleri: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `CRON_SECRET`.
 
@@ -39,8 +47,8 @@ Uzmanların günlük Post Pre ve Savedesk adetlerini GSM numarasıyla kaydettiğ
 
 | Ortam | Git dalı | Adres | Veritabanı (Supabase) |
 |---|---|---|---|
-| Canlı | `main` | https://taner-uw8t.vercel.app | `tanerr` (mzppkijyczxctljopjqv, eu-west-1) |
-| Test | `dev` | https://taner-uw8t-git-dev-taner12.vercel.app | `uzman-hedef-test` (tubqampxxipwgeshftdu, eu-west-1) |
+| Canlı | `main` | https://taner-eren.vercel.app | `tanerr` (mzppkijyczxctljopjqv, eu-west-1) |
+| Test | `dev` | https://taner-eren-git-dev-taner12.vercel.app | `uzman-hedef-test` (tubqampxxipwgeshftdu, eu-west-1) |
 
 - Vercel ortam değişkenleri: canlı anahtarlar yalnızca **Production**, test anahtarları yalnızca **Preview → dev**.
 - Test sitesi Vercel girişiyle korunur ve üstünde "TEST ORTAMI" etiketi görünür.
