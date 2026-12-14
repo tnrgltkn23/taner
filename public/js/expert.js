@@ -1,7 +1,8 @@
 import {
   requireSession, logout, unwrap, ITEMS, itemLabel, emptyTotals, rates, pct, rateClass, istanbulToday, fmtShort,
-  fmtLong, fmtDateTime, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig, meterHtml,
+  fmtLong, fmtDateTime, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, getConfig,
 } from './common.js';
+import { gaugeHtml, startClock, statsHtml } from './kokpit.js';
 import { gsmInvalid } from './gsm.js';
 import { setupScorecard } from './scorecard.js';
 import { toTarget, idleMinutes, IDLE_LIMIT, REPEAT } from './coach.js';
@@ -19,6 +20,7 @@ let tab = 'daily';
 let day = istanbulToday();
 let settings = { postpre_target: 0.65, savedesk_target: 0.75, maintenance: false };
 let totals = emptyTotals();
+let nextBreak = ''; // ortadaki panoda gösterilen sıradaki mola saati
 const busy = new Set();
 
 // ---------------------------------------------------------------- Günlük skor
@@ -29,28 +31,22 @@ function counterHtml(it) {
     <button class="btn green" data-add="${it.code}">Ekle</button>
   </div>`;
 }
-$('g-pp').innerHTML = ITEMS.filter((i) => i.group === 'pp').map(counterHtml).join('')
-  + '<div class="rate-box" id="r-pp"><span class="lbl">Post Pre %</span><span class="val">—</span></div>';
-$('g-sd').innerHTML = ITEMS.filter((i) => i.group === 'sd').map(counterHtml).join('')
-  + '<div class="rate-box" id="r-sd"><span class="lbl">Savedesk %</span><span class="val">—</span></div>';
+$('g-pp').innerHTML = ITEMS.filter((i) => i.group === 'pp').map(counterHtml).join('');
+$('g-sd').innerHTML = ITEMS.filter((i) => i.group === 'sd').map(counterHtml).join('');
+startClock($('k-clock'));
 
 function renderDaily() {
   $('target-title').textContent = `${fmtShort(day)} Tarihinin Hedefi`;
-  $('t-pp').textContent = pct(Number(settings.postpre_target));
-  $('t-sd').textContent = pct(Number(settings.savedesk_target));
   for (const it of ITEMS) $(`v-${it.code}`).textContent = totals[it.code];
   const r = rates(totals);
   for (const [key, val, target] of [['pp', r.pp, Number(settings.postpre_target)], ['sd', r.sd, Number(settings.savedesk_target)]]) {
-    const box = $(`r-${key}`);
-    box.className = `rate-box ${rateClass(val, target)}`;
-    box.querySelector('.val').textContent = pct(val);
     const left = toTarget(totals[`${key}_ikna`], ITEMS.filter((i) => i.group === key).reduce((n, i) => n + totals[i.code], 0), target);
-    box.querySelector('.meter')?.remove();
-    box.querySelector('.val').insertAdjacentHTML('afterend', meterHtml(val, target));
-    const g = box.querySelector('.goal') || box.appendChild(Object.assign(document.createElement('span'), { className: 'goal' }));
-    g.textContent = !left ? '' : !left.ok ? (left.need === null ? 'Hedefin altında' : `Hedefe ${left.need} ikna kaldı`)
+    const note = !left ? 'Henüz kayıt yok' : !left.ok ? (left.need === null ? 'Hedefin altında' : `Hedefe ${left.need} ikna kaldı`)
       : left.spare > 0 ? `Hedeftesin · ${left.spare} olumsuz payın var` : 'Hedeftesin · payın kalmadı';
+    $(`r-${key}`).innerHTML = gaugeHtml({ label: key === 'pp' ? 'Post Pre' : 'Savedesk', rate: val, target, note });
   }
+  const ikna = totals.pp_ikna + totals.sd_ikna, all = ITEMS.reduce((n, i) => n + totals[i.code], 0);
+  $('k-stats').innerHTML = statsHtml([['Bugünkü ikna', ikna], ['Toplam oran', pct(all ? ikna / all : null)], ...(nextBreak ? [['Sıradaki mola', nextBreak]] : [])]);
   document.querySelectorAll('[data-add]').forEach((b) => { b.disabled = busy.has(b.dataset.add) || settings.maintenance; });
 }
 
@@ -240,8 +236,11 @@ async function checkReminder() {
   if (Date.now() - planAt > 10 * 60_000) { myPlan = await fetchMyPlan(); planAt = Date.now(); }
   if (!myPlan?.plan) document.querySelector('.remind')?.remove();
   const p = myPlan?.plan;
-  if (!p) return;
+  if (!p) { nextBreak = ''; return; }
   const now = istMinute(new Date()) + (p.date < istanbulToday() ? 1440 : 0);
+  const later = [...p.breaks, p.lunch].filter((m) => m !== null).map((m) => (p.start != null && p.end != null && p.end <= p.start && m < p.start ? m + 1440 : m)).filter((m) => m > now).sort((x, y) => x - y)[0];
+  nextBreak = later === undefined ? '' : hhmm(later);
+  renderDaily();
   const { last_entry_at: last } = unwrap(await client.from('users').select('last_entry_at').eq('id', user.id).single());
   const ago = last ? Math.floor((Date.now() - Date.parse(last)) / 60_000) : null;
   const idle = idleMinutes(p, now, ago === null ? null : now - ago);

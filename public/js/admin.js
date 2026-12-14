@@ -1,7 +1,8 @@
 import {
   requireSession, logout, unwrap, api, ITEMS, itemLabel, emptyTotals, rates, pct, rateHtml, istanbulToday, fmtShort,
-  fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs, meterHtml,
+  fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs,
 } from './common.js';
+import { gaugeHtml, startClock, statsHtml, renderPilots } from './kokpit.js';
 import { toTarget } from './coach.js';
 import { setupIdle, renderIdleLog } from './idle.js';
 import { loadForecast, mergeGroups, renderForecast, alertForecast } from './forecast.js';
@@ -155,6 +156,21 @@ function kpiCards(curRows, prevRows, c) {
   return { r, cur, html: `<div class="kpis">${cards.map((k) => `<div class="kpi ${k.cls}"><span class="lbl">${k.lbl}</span><span class="val">${k.val}</span><span class="delta ${k.d.cls}">${esc(k.d.text)}</span><span class="hint">${k.hint}</span></div>`).join('')}</div>` };
 }
 
+// Uzman kutuları: dönem seçiminden bağımsız, her zaman bugünün oranları
+const dayOf = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+async function updatePilots() {
+  const today = istanbulToday();
+  const per = new Map();
+  for (const r of unwrap(await client.rpc('day_totals', { p_from: today, p_to: today, p_user: null }))) {
+    if (!per.has(r.user_id)) per.set(r.user_id, emptyTotals());
+    per.get(r.user_id)[r.item] += Number(r.total);
+  }
+  const people = (id) => users.filter((u) => u.active && (u.team_leader_id || null) === id)
+    .map((u) => ({ id: u.id, name: u.username, t: per.get(u.id), last: u.last_entry_at && dayOf(u.last_entry_at) === today ? fmtTime(u.last_entry_at).slice(0, 5) : '' }));
+  renderPilots($('k-pilots'), [...teams.map((t) => ({ name: t.name, people: people(t.id) })), { name: 'Takımı atanmamış', people: people(null) }], T());
+}
+startClock($('k-clock'));
+
 async function renderHome() {
   const today = istanbulToday();
   const ym = today.slice(0, 7);
@@ -197,8 +213,12 @@ async function renderHome() {
     const left = toTarget(general.cur[`${g}_ikna`], total, target);
     const note = !left ? 'Henüz kayıt yok' : !left.ok ? (left.need === null ? 'Hedefin altında' : `Hedefe ${left.need.toLocaleString('tr-TR')} ikna kaldı`)
       : left.spare > 0 ? `Hedefte · ${left.spare.toLocaleString('tr-TR')} olumsuz payı var` : 'Hedefte · payı kalmadı';
-    el.innerHTML = `${meterHtml(general.r[g], target)}<div class="goal-note ${left ? (left.ok ? 'up' : 'down') : ''}">${note}</div><div class="goal-items">${list.map((i) => `<span>${esc(i.label)} <b>${general.cur[i.code].toLocaleString('tr-TR')}</b></span>`).join('')}<span>Toplam <b>${total.toLocaleString('tr-TR')}</b></span></div>`;
+    el.innerHTML = `${gaugeHtml({ label: g === 'pp' ? 'Post Pre' : 'Savedesk', rate: general.r[g], target, note })}<div class="goal-items">${list.map((i) => `<span>${esc(i.label)} <b>${general.cur[i.code].toLocaleString('tr-TR')}</b></span>`).join('')}<span>Toplam <b>${total.toLocaleString('tr-TR')}</b></span></div>`;
   }
+
+  const active = users.filter((u) => u.active);
+  $('k-stats').innerHTML = statsHtml([['Toplam ikna', iknaOf(general.cur).toLocaleString('tr-TR')], ['Toplam oran', pct(totalRate(general.cur))], ['Bugün kayıt giren', `${active.filter((u) => u.last_entry_at && dayOf(u.last_entry_at) === today).length} / ${active.length}`]]);
+  updatePilots().catch((e) => toast(e.message, 'error'));
 
   // Takım lideri bazlı
   const groups = teams.map((t) => ({ id: t.id, name: t.name }));
