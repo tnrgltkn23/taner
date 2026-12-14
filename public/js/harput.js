@@ -213,7 +213,7 @@ async function start(box, text) {
       const s = Math.max(W / IW, H / IH); gl.uniform1f(u.uS, s);
       gl.uniform2f(u.uOff, clamp(W / 2 - 800 * s, W - IW * s, 0), (H - IH * s) * .22); gl.uniform3f(u.uNear, 0, 1, 0); gl.uniform3f(u.uBlend, 1e6, 2e6, W / canvas.width);
     } else {
-      const top = card.getBoundingClientRect().top + scrollY, s = clamp((top + 14) / 500, Math.max(.3, W / IW), 1.1), y = 12 - 84 * s, end = y + IH * s, n = Math.max(s * 1.9, (H - end + 60) / 520);
+      const top = card.getBoundingClientRect().top + scrollY, s = clamp((top + 14) / 480, Math.max(.26, W / IW), 1.1), y = 12 - 84 * s, end = y + IH * s, n = Math.max(s * 1.9, (H - end + 60) / 520);
       gl.uniform1f(u.uS, s); gl.uniform2f(u.uOff, clamp(W / 2 - 790 * s, W - IW * s, 0), y);
       gl.uniform3f(u.uNear, W / 2, n, clamp(1280, W / 2 / n, IW - W / 2 / n)); gl.uniform3f(u.uBlend, end - 250 * s, end - 40 * s, W / canvas.width);
     }
