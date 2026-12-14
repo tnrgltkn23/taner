@@ -1,4 +1,4 @@
-// Elazığ hava durumu (MET Norway) — İkna Rehberi ve KPI sayfalarındaki hava efekti için
+// Elazığ hava durumu (MET Norway) — giriş ekranındaki Harput sahnesi, İkna Rehberi ve KPI sayfalarındaki hava efekti için
 let forecast; let retryAt = 0;
 export default async function weather(req, res) {
   const now = Date.now();
@@ -18,7 +18,11 @@ export default async function weather(req, res) {
   let condition = 'cloudy';
   if (sym.includes('sleet')) condition = 'sleet'; else if (sym.includes('snow')) condition = 'snow';
   else if (sym.includes('rain') || sym.includes('thunder')) condition = 'rain'; else if (/^(clearsky|fair)_/.test(sym)) condition = 'clear';
-  const wind = e.data.instant?.details?.wind_speed;
+  const inst = e.data.instant?.details || {}; const wind = inst.wind_speed; const num = (v) => (Number.isFinite(v) ? v : null);
   res.setHeader('Cache-Control', 'public, max-age=300');
-  return res.status(200).json({ condition, windy: Number.isFinite(wind) && wind >= 6 });
+  return res.status(200).json({
+    condition, windy: Number.isFinite(wind) && wind >= 6,
+    temp: num(inst.air_temperature), wind: num(wind), cloud: num(inst.cloud_area_fraction), precip: num(e.data.next_1_hours?.details?.precipitation_amount),
+    fog: sym.startsWith('fog'), thunder: sym.includes('thunder'), now,
+  });
 }
