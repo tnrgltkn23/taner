@@ -102,6 +102,27 @@ const actions = {
     return { audit: { username: u.username, team: team?.name || null } };
   },
 
+  // Sabit vardiya saatleri: [{ id, start, end }] gün içi dakika; ikisi de null ise vardiya silinir
+  async set_shifts(me, b) {
+    const items = Array.isArray(b.items) ? b.items : [];
+    if (!items.length || items.length > 500) throw new HttpError(400, 'Kaydedilecek vardiya yok');
+    const minute = (v) => Number.isInteger(v) && v >= 0 && v < 1440;
+    const groups = new Map();
+    for (const x of items) {
+      const id = uuid(x?.id), empty = x.start === null && x.end === null;
+      if (!empty && (!minute(x.start) || !minute(x.end) || x.start === x.end)) throw new HttpError(400, 'Başlangıç ve bitiş saatini birlikte ve farklı girin');
+      const k = `${x.start}-${x.end}`;
+      if (!groups.has(k)) groups.set(k, { start: x.start, end: x.end, ids: [] });
+      groups.get(k).ids.push(id);
+    }
+    let count = 0;
+    for (const g of groups.values()) {
+      count += check(await adminClient().from('users').update({ shift_start: g.start, shift_end: g.end, shift_manual: true, updated_at: new Date().toISOString() })
+        .in('id', g.ids).eq('role', 'expert').select('id')).length;
+    }
+    return { result: { count }, audit: { count } };
+  },
+
   async create_team_leader(me, b) {
     const name = String(b.name || '').replace(/\s+/g, ' ').trim().toLocaleUpperCase('tr-TR');
     if (name.length < 2 || name.length > 60) throw new HttpError(400, 'Takım lideri adı 2-60 karakter olmalı');

@@ -195,6 +195,19 @@
         <div class="table-wrap" style="max-height:520px"><table id="u-table"></table></div>
       </div>
 
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h2>Vardiya saatleri</h2><span class="muted small" id="v-count"></span></div>
+        <form id="shift-form" class="row" style="margin-bottom:14px">
+          <label class="field">Takım lideri<select id="v-team"></select></label>
+          <label class="field">Başlangıç<input type="time" id="v-start"></label>
+          <label class="field">Bitiş<input type="time" id="v-end"></label>
+          <button class="btn" id="v-fill" type="button" style="align-self:flex-end">Listedekilere yaz</button>
+          <button class="btn green" id="v-save" type="submit" style="align-self:flex-end" disabled>Kaydet</button>
+        </form>
+        <div class="table-wrap" style="max-height:420px"><table id="v-table"></table></div>
+        <p class="muted small" style="margin:10px 0 0">45 dakika uyarısı ve gün sonu tahmini bu saatlere göre çalışır. Uzman o gün hiç kayıt ya da mola girmediyse izinli sayılır. İki kutuyu da boşaltırsanız vardiya silinir.</p>
+      </div>
+
       <div class="panel-grid" style="margin-top:16px">
         <div class="card">
           <div class="card-head"><h2>Takım liderleri</h2></div>

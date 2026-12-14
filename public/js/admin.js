@@ -45,6 +45,7 @@ function fillUserSelects() {
   if (active.some((u) => !u.team_leader_id)) teamOpts.push({ v: NO_TEAM, l: '(Takımı yok)' });
   fillSelect($('d-team'), teamOpts);
   fillSelect($('q-team'), teamOpts);
+  fillSelect($('v-team'), teamOpts);
   const dList = active.filter(teamFilter($('d-team').value));
   fillSelect($('d-user'), [{ v: '', l: 'Tümü' }, ...dList.map((x) => ({ v: x.id, l: x.username }))]);
   const hTeamOpts = [{ v: '', l: 'Tümü' }, ...teams.map((t) => ({ v: t.id, l: t.name }))];
@@ -58,7 +59,7 @@ function fillUserSelects() {
 let firstLoad = true;
 async function loadBase() {
   const [u, s, t, l, m] = await Promise.all([
-    client.from('users').select('id, username, role, active, last_entry_at, created_at, team_leader_id').eq('role', 'expert').order('username'),
+    client.from('users').select('id, username, role, active, last_entry_at, created_at, team_leader_id, shift_start, shift_end').eq('role', 'expert').order('username'),
     client.from('settings').select('*').eq('id', 1).single(),
     client.from('team_leaders').select('id, name').order('name'),
     client.from('users').select('id, username, team_leader_id').eq('role', 'leader').eq('active', true),
@@ -632,7 +633,7 @@ $('r-table').addEventListener('click', (ev) => {
 // ---------------------------------------------------------------- Yönetici paneli
 const AUDIT_NAMES = {
   admin_login: 'Yönetici girişi', create_user: 'Kullanıcı ekleme', delete_user: 'Kullanıcı silme', set_user_password: 'Kullanıcı şifresi',
-  set_targets: 'Hedef kartı', set_maintenance: 'Bakım modu', set_mola_maintenance: 'Mola bakım modu', change_own_password: 'Kendi şifresi', set_admin_password: 'Yönetici şifresi (üst yönetici)', set_count: 'Adet düzeltme',
+  set_targets: 'Hedef kartı', set_maintenance: 'Bakım modu', set_shifts: 'Vardiya saatleri', set_mola_maintenance: 'Mola bakım modu', change_own_password: 'Kendi şifresi', set_admin_password: 'Yönetici şifresi (üst yönetici)', set_count: 'Adet düzeltme',
   delete_entry: 'Kayıt silme', set_team: 'Takım değişikliği', create_team_leader: 'Takım lideri ekleme', delete_team_leader: 'Takım lideri silme',
   create_contest: 'Yarışma oluşturma', cancel_contest: 'Yarışma iptali', upload_official: 'Resmi rapor yükleme', portal_plans: 'Mola planı yükleme', portal_plan_delete: 'Mola planı silme',
   create_leader_login: 'Lider girişi açma', set_leader_password: 'Lider şifresi', delete_leader_login: 'Lider girişi kapatma', db_backup: 'Veritabanı yedeği', download_backup: 'Yedek indirme',
@@ -650,6 +651,7 @@ const auditDetail = (a) => {
   if (a.action === 'mola_absence') return `${fmtShort(d.date)} · ${d.name} · ${d.reason}`;
   if (a.action === 'db_backup') return `${fmtShort(d.day)} · ${d.auto ? 'otomatik' : 'elle'}`;
   if (a.action === 'download_backup') return d.name || '';
+  if (a.action === 'set_shifts') return `${d.count} uzman`;
   if (a.action === 'mola_replan') return fmtShort(d.date);
   if (a.action === 'upload_official') return `${d.filename || ''} · ${d.day_from ? fmtShort(d.day_from) : ''}–${d.day_to ? fmtShort(d.day_to) : ''} · ${d.matched ?? 0} uzman`;
   return d.username || '';
@@ -675,6 +677,8 @@ async function renderPanel() {
     active.map((u) => `<tr><td class="left" title="Eklenme: ${fmtDateTime(u.created_at)}"><b>${esc(u.username)}</b></td><td class="left"><select class="team-sel" data-team="${u.id}">${teamOptions(u.team_leader_id)}</select></td><td class="small nowrap">${fmtDateTime(u.last_entry_at)}</td>
       <td><div class="actions"><button class="btn sm" data-pw="${u.id}">Şifre</button><button class="btn sm danger" data-rm="${u.id}">Sil</button></div></td></tr>`).join('')
     || '<tr><td colspan="4" class="empty">Kullanıcı yok.</td></tr>'}</tbody>`;
+
+  renderShifts();
 
   // Takım liderleri
   $('t-table').innerHTML = `<thead><tr><th class="left">Takım lideri</th><th>Kullanıcı</th><th class="left">Giriş adı</th><th></th></tr></thead><tbody>${
@@ -706,6 +710,54 @@ async function renderPanel() {
   const audit = unwrap(await client.from('admin_audit').select('action, details, created_at').order('created_at', { ascending: false }).limit(50));
   $('audit-table').innerHTML = `<tbody>${audit.map((a) => `<tr><td class="left small muted">${fmtDateTime(a.created_at)}</td><td class="left">${AUDIT_NAMES[a.action] || esc(a.action)}</td><td class="left small">${esc(auditDetail(a))}</td></tr>`).join('') || '<tr><td class="empty">Kayıt yok.</td></tr>'}</tbody>`;
 }
+
+// Vardiya saatleri: kutulardaki değişiklikler "Kaydet"e kadar shiftEdits içinde bekler (ekran yenilense de kaybolmaz)
+const shiftEdits = new Map();
+const toTime = (m) => (m == null ? '' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+const toMin = (t) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
+const shiftOf = (u) => shiftEdits.get(u.id) || [toTime(u.shift_start), toTime(u.shift_end)];
+const shiftList = () => { const keep = teamFilter($('v-team').value); return users.filter((u) => u.active && keep(u)); };
+function setShift(u, v) {
+  if (v[0] === toTime(u.shift_start) && v[1] === toTime(u.shift_end)) shiftEdits.delete(u.id); else shiftEdits.set(u.id, v);
+}
+function paintShiftState() {
+  const missing = users.filter((u) => u.active && u.shift_start == null).length;
+  $('v-count').textContent = shiftEdits.size ? `${shiftEdits.size} değişiklik kaydedilmedi` : missing ? `${missing} uzmanın vardiyası girilmemiş` : 'Tüm uzmanların vardiyası girili';
+  $('v-save').disabled = !shiftEdits.size;
+}
+function renderShifts(force = false) {
+  paintShiftState();
+  if (!force && $('v-table').contains(document.activeElement)) return; // yazarken kutu değişmesin
+  $('v-table').innerHTML = `<thead><tr><th class="left">Kullanıcı adı</th><th class="left">Takım lideri</th><th>Başlangıç</th><th>Bitiş</th></tr></thead><tbody>${
+    shiftList().map((u) => { const v = shiftOf(u); return `<tr data-shift="${u.id}"><td class="left"><b>${esc(u.username)}</b></td><td class="left small">${esc(teamName(u.team_leader_id) || '—')}</td>${['başlangıç', 'bitiş'].map((l, i) => `<td><input type="time" value="${v[i]}" aria-label="${esc(u.username)} ${l}"></td>`).join('')}</tr>`; }).join('')
+    || '<tr><td colspan="4" class="empty">Kullanıcı yok.</td></tr>'}</tbody>`;
+}
+$('v-team').addEventListener('change', () => renderShifts(true));
+$('v-table').addEventListener('input', (ev) => {
+  const tr = ev.target.closest('[data-shift]'); if (!tr) return;
+  setShift(users.find((u) => u.id === tr.dataset.shift), [...tr.querySelectorAll('input')].map((i) => i.value));
+  paintShiftState();
+});
+$('v-fill').addEventListener('click', () => {
+  const v = [$('v-start').value, $('v-end').value];
+  if (!v[0] || !v[1] || v[0] === v[1]) { toast('Önce başlangıç ve bitiş saatini girin', 'error'); return; }
+  shiftList().forEach((u) => setShift(u, v));
+  renderShifts(true);
+});
+$('shift-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const items = [...shiftEdits].map(([id, v]) => ({ id, start: toMin(v[0]), end: toMin(v[1]) }));
+  const bad = items.find((x) => (x.start === null) !== (x.end === null) || (x.start !== null && x.start === x.end));
+  if (bad) { toast(`${users.find((u) => u.id === bad.id)?.username}: başlangıç ve bitiş saatini birlikte ve farklı girin`, 'error'); return; }
+  $('v-save').disabled = true;
+  try {
+    await adminApi('set_shifts', { items });
+    for (const x of items) { const u = users.find((y) => y.id === x.id); if (u) { u.shift_start = x.start; u.shift_end = x.end; } }
+    shiftEdits.clear(); toast(`${items.length} uzmanın vardiyası kaydedildi`, 'success');
+    idle.check(); updateForecast().catch(() => {});
+  } catch (e) { toast(e.message, 'error'); }
+  renderShifts(); refresh();
+});
 
 // Yarışma sorgusu: saat aralığında ikna adetleri (yalnızca uzmanın kendi girdiği kayıtlar)
 async function runQuery(q, scroll = true) {

@@ -50,7 +50,7 @@ export function project(g, key, target) {
 const warn = (p, target) => p.end !== null && p.calls >= MIN_CALLS && !p.done && p.end < target;
 
 function noteOf(p, target) {
-  if (p.noPlan) return '<span class="muted">Vardiya saati yüklü değil, tahmin yapılamıyor</span>';
+  if (p.noPlan) return '<span class="muted">Vardiyada kayıt giren uzman yok, tahmin yapılamıyor</span>';
   if (p.end === null) return '<span class="muted">Henüz kayıt yok</span>';
   if (p.done) return '<span class="muted">Vardiya bitti</span>';
   if (p.end >= target) return `<span class="delta up">Bu hızla hedefte kapanır</span>`;
