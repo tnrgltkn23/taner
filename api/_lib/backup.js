@@ -8,7 +8,7 @@ const BUCKET = 'yedek';
 const KEEP_DAYS = 14;
 const PAGE = 1000;
 const TABLES = {
-  users: ['id'], team_leaders: ['id'], settings: ['id'], entries: ['id'], contests: ['id'], mola_plans: ['date'], break_logs: ['id'],
+  users: ['id'], team_leaders: ['id'], settings: ['id'], entries: ['id'], contests: ['id'], mola_plans: ['date'], break_logs: ['id'], shifts: ['user_id', 'day'],
   official_uploads: ['id'], official_totals: ['day', 'username', 'item'], birthdays: ['name'], idle_alerts: ['user_id', 'day', 'since'], admin_audit: ['id'], feedback: ['id'],
 };
 const NAME_RE = /^\d{4}-\d{2}-\d{2}\.json\.gz$/;

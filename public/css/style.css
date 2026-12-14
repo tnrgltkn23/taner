@@ -361,5 +361,13 @@ body .break-cards .break-card { margin: 0; display: flex; flex-direction: column
 [data-panel^=mola] td.num { white-space: nowrap; }
 @media (max-width: 620px) { .break-cards { grid-template-columns: 1fr; gap: 12px; } body .break-cards .break-card { padding: 18px 16px; } .break-clock { font-size: 52px; } }
 
-/* Ayarlar: vardiya saatleri */
-@media (max-width: 620px) { #v-table :is(th, td):nth-child(2) { display: none; } #v-table :is(th, td) { padding-left: 6px; padding-right: 6px; } }
+/* Ayarlar: vardiyalar */
+#v-table td, #v-table th { white-space: nowrap; }
+#v-table td.off { color: var(--muted); font-size: 12px; }
+#v-preview { border: 2px solid var(--brand); border-radius: 12px; padding: 14px 16px; }
+#v-preview p { margin: 0 0 10px; }
+.v-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px 18px; margin: 0 0 12px; }
+.v-map label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; font-size: 14px; }
+.v-map select { max-width: 180px; }
+#v-file { width: 100%; max-width: 320px; min-width: 0; }
+label:has(> #v-file) { min-width: 0; max-width: 100%; }

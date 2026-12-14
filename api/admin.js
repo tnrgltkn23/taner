@@ -102,25 +102,25 @@ const actions = {
     return { audit: { username: u.username, team: team?.name || null } };
   },
 
-  // Sabit vardiya saatleri: [{ id, start, end }] gün içi dakika; ikisi de null ise vardiya silinir
-  async set_shifts(me, b) {
-    const items = Array.isArray(b.items) ? b.items : [];
-    if (!items.length || items.length > 500) throw new HttpError(400, 'Kaydedilecek vardiya yok');
+  // Vardiya Excel'i: verilen günlerin vardiyaları yenisiyle değişir. names: Excel'deki adı elle eşleştirilen uzmanlar
+  async upload_shifts(me, b) {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+    const days = [...new Set((Array.isArray(b.days) ? b.days : []).map(isoDate))].sort();
+    const rows = Array.isArray(b.rows) ? b.rows : [];
+    if (!days.length || days.length > 62 || days[0] < today) throw new HttpError(400, 'Bugünden başlayan 1–62 günlük vardiya yükleyebilirsiniz');
+    if (!rows.length || rows.length > 30000) throw new HttpError(400, 'Dosyada aktarılacak vardiya bulunamadı');
     const minute = (v) => Number.isInteger(v) && v >= 0 && v < 1440;
-    const groups = new Map();
-    for (const x of items) {
-      const id = uuid(x?.id), empty = x.start === null && x.end === null;
-      if (!empty && (!minute(x.start) || !minute(x.end) || x.start === x.end)) throw new HttpError(400, 'Başlangıç ve bitiş saatini birlikte ve farklı girin');
-      const k = `${x.start}-${x.end}`;
-      if (!groups.has(k)) groups.set(k, { start: x.start, end: x.end, ids: [] });
-      groups.get(k).ids.push(id);
+    const clean = new Map();
+    for (const r of rows) {
+      const user_id = uuid(r?.user_id), day = isoDate(r.day), off = r.s === null && r.z === null;
+      if (!days.includes(day) || (!off && (!minute(r.s) || !minute(r.z) || r.s === r.z))) throw new HttpError(400, 'Dosyada geçersiz vardiya var');
+      const k = `${user_id}|${day}`;
+      if (clean.has(k)) throw new HttpError(400, 'Aynı uzman dosyada iki ayrı kişiyle eşleşiyor');
+      clean.set(k, { user_id, day, s: r.s, z: r.z, note: off ? String(r.note || 'OFF').slice(0, 40) : null });
     }
-    let count = 0;
-    for (const g of groups.values()) {
-      count += check(await adminClient().from('users').update({ shift_start: g.start, shift_end: g.end, shift_manual: true, updated_at: new Date().toISOString() })
-        .in('id', g.ids).eq('role', 'expert').select('id')).length;
-    }
-    return { result: { count }, audit: { count } };
+    const names = (Array.isArray(b.names) ? b.names : []).slice(0, 500).map((x) => ({ user_id: uuid(x?.user_id), name: String(x.name || '').replace(/\s+/g, ' ').trim().slice(0, 100) })).filter((x) => x.name);
+    const count = check(await adminClient().rpc('replace_shifts', { p_days: days, p_rows: [...clean.values()], p_names: names }));
+    return { result: { count }, audit: { from: days[0], to: days.at(-1), count: new Set([...clean.values()].map((r) => r.user_id)).size } };
   },
 
   async create_team_leader(me, b) {
