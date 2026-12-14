@@ -183,7 +183,7 @@ export function setLive(el, status) {
   el.querySelector('.txt').textContent = status === 'SUBSCRIBED' ? 'Canlı' : 'Bağlanıyor…';
 }
 
-// Alt menüler: başlığın üzerine gelince (dokunmatikte basınca) basamak basamak yukarı açılır
+// Alt menüler: başlığın üzerine gelince (dokunmatikte basınca) yukarı açılır
 function setupSubmenus(nav) {
   const heads = [...nav.querySelectorAll('[data-sub]')]; if (!heads.length) return;
   let open = null, timer = 0;
@@ -191,8 +191,7 @@ function setupSubmenus(nav) {
   const close = () => { clearTimeout(timer); if (!open) return; sub(open).classList.remove('open'); open.setAttribute('aria-expanded', 'false'); nav.classList.remove('sub-open'); open = null; };
   const show = (h) => {
     clearTimeout(timer); if (open === h) return; close(); open = h;
-    const s = sub(h), items = [...s.children].filter((b) => !b.classList.contains('hidden'));
-    items.forEach((b, i) => b.style.setProperty('--i', items.length - 1 - i));
+    const s = sub(h);
     const bar = nav.getBoundingClientRect(), left = h.getBoundingClientRect().left;
     s.style.left = `${Math.max(8, Math.min(left, innerWidth - s.offsetWidth - 8)) - bar.left - nav.clientLeft}px`;
     s.classList.add('open'); nav.classList.add('sub-open'); h.setAttribute('aria-expanded', 'true');
