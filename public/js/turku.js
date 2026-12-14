@@ -23,9 +23,9 @@ export function turku(snowing) {
     EVENTS.forEach((t) => addEventListener(t, first, true));
   }, { once: true });
   audio.addEventListener('timeupdate', () => {
-    if (!long()) return;
-    audio.volume = VOLUME * Math.min(1, Math.max(0, TO - audio.currentTime) / 2); // son iki saniyede kısılır
-    if (audio.currentTime >= TO) { audio.pause(); rewind(); }
+    const end = long() ? TO : audio.duration;
+    audio.volume = VOLUME * Math.min(1, Math.max(0, end - audio.currentTime) / 2); // son iki saniyede kısılır
+    if (long() && audio.currentTime >= TO) { audio.pause(); rewind(); }
   });
   for (const t of ['play', 'pause', 'ended']) audio.addEventListener(t, paint);
   button.addEventListener('click', () => { unlisten(); if (audio.paused) { setOff(false); play(); } else { setOff(true); audio.pause(); } });
