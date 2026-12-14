@@ -1,5 +1,7 @@
 // Giriş ekranı: Harput Kalesi. Saat (güneşin Elazığ'daki yüksekliği) ve Elazığ hava durumu sahneyi belirler.
 // Deneme: /?hava=kar&saat=20:30  (hava: acik, parcali, bulutlu, yagmur, firtina, karli-yagmur, kar, sis)
+import { turku } from './turku.js';
+
 const LAT = 38.6744, LON = 39.2228, IW = 1672, IH = 941, V = '?v=1';
 const phone = matchMedia('(max-width: 820px)').matches;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -151,6 +153,7 @@ const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload
 async function start(box, text) {
   await loadWeather();
   const write = () => {
+    turku(hava?.condition === 'snow');
     if (!hava) { text.hidden = true; return; }
     text.hidden = false;
     text.querySelector('b').textContent = hava.temp == null ? 'Elazığ' : `Elazığ ${Math.round(hava.temp)}°`;
