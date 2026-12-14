@@ -183,11 +183,44 @@ export function setLive(el, status) {
   el.querySelector('.txt').textContent = status === 'SUBSCRIBED' ? 'Canlı' : 'Bağlanıyor…';
 }
 
+// Alt menüler: başlığın üzerine gelince (dokunmatikte basınca) basamak basamak yukarı açılır
+function setupSubmenus(nav) {
+  const heads = [...nav.querySelectorAll('[data-sub]')]; if (!heads.length) return;
+  let open = null, timer = 0;
+  const sub = (h) => document.getElementById(h.dataset.sub);
+  const close = () => { clearTimeout(timer); if (!open) return; sub(open).classList.remove('open'); open.setAttribute('aria-expanded', 'false'); nav.classList.remove('sub-open'); open = null; };
+  const show = (h) => {
+    clearTimeout(timer); if (open === h) return; close(); open = h;
+    const s = sub(h), items = [...s.children].filter((b) => !b.classList.contains('hidden'));
+    items.forEach((b, i) => b.style.setProperty('--i', items.length - 1 - i));
+    const bar = nav.getBoundingClientRect(), left = h.getBoundingClientRect().left;
+    s.style.left = `${Math.max(8, Math.min(left, innerWidth - s.offsetWidth - 8)) - bar.left - nav.clientLeft}px`;
+    s.classList.add('open'); nav.classList.add('sub-open'); h.setAttribute('aria-expanded', 'true');
+  };
+  for (const h of heads) {
+    for (const el of [h, sub(h)]) {
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(h); });
+      el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(timer); timer = setTimeout(close, 220); } });
+    }
+    h.addEventListener('click', (e) => {
+      if (e.pointerType === 'mouse') return show(h);
+      if (open === h) return close();
+      show(h); if (e.detail === 0) sub(h).querySelector('button:not(.hidden)')?.focus(); // klavye
+    });
+  }
+  nav.addEventListener('click', (e) => { if (e.target.closest('button[data-tab]')) close(); });
+  nav.addEventListener('focusout', (e) => { if (open && e.relatedTarget && !sub(open).contains(e.relatedTarget) && e.relatedTarget !== open) close(); });
+  document.addEventListener('pointerdown', (e) => { if (open && !sub(open).contains(e.target) && !open.contains(e.target)) close(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { const h = open; close(); h.focus(); } });
+  addEventListener('resize', close); nav.querySelector('.side-nav').addEventListener('scroll', close, { passive: true });
+}
+
 export function setupTabs(nav, onChange) {
+  setupSubmenus(nav);
   nav.addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-tab]');
     if (!b) return;
-    nav.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+    nav.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b || x.dataset.sub === b.parentElement.id));
     document.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== b.dataset.tab));
     const title = document.getElementById('page-title');
     if (title) title.textContent = b.textContent.trim();
