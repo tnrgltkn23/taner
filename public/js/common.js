@@ -154,8 +154,29 @@ export async function requireSession(role) {
     return null;
   }
   if (![].concat(role).includes(user.role)) { location.replace(homeOf(user.role)); return null; }
-  client.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') location.replace('/'); });
+  client.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' && !leaving) location.replace('/'); });
+  if (await resetSince(client, user, data.session)) return null;
+  setInterval(() => { if (!document.hidden) resetSince(client, user, data.session).catch(() => {}); }, 60_000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) resetSince(client, user, data.session).catch(() => {}); });
   return { client, user, session: data.session };
+}
+let leaving = false;
+// Üst yönetici "Herkesi çıkar" dediyse, o andan önce açılmış oturum kapanır (kendisi hariç)
+const loginAt = (session) => {
+  try {
+    const p = JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return Math.min(...(p.amr || []).map((x) => x.timestamp).filter(Number.isFinite), p.iat || Infinity) * 1000;
+  } catch { return 0; }
+};
+async function resetSince(client, user, session) {
+  const { data } = await client.from('settings').select('sessions_reset_at, sessions_reset_by').eq('id', 1).maybeSingle();
+  if (!data?.sessions_reset_at || data.sessions_reset_by === user.id) return false;
+  const { data: now } = await client.auth.getSession();
+  if (loginAt(now.session || session) >= Date.parse(data.sessions_reset_at)) return false;
+  leaving = true;
+  await client.auth.signOut({ scope: 'local' });
+  location.replace('/?e=cikis');
+  return true;
 }
 async function myId(client) {
   const { data } = await client.rpc('current_user_id');

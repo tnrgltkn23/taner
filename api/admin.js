@@ -315,6 +315,23 @@ const actions = {
     return { audit: {} };
   },
 
+  // Üst yönetici herkesi siteden çıkarır (kendi şifresiyle onaylar); kendi oturumu açık kalır
+  async logout_all(me, b) {
+    if (!me.is_super) throw new HttpError(403, 'Bu işlem yalnızca üst yönetici içindir');
+    const key = `super:${me.id}`;
+    if (await tooMany('admin_pw', key, 5, 15)) throw new HttpError(429, 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.');
+    const admin = adminClient();
+    const own = check(await admin.from('users').select('password_hash').eq('id', me.id).single());
+    if (!verifyPassword(String(b.current || ''), own.password_hash)) {
+      await recordAttempt('admin_pw', key, false);
+      throw new HttpError(400, 'Şifreniz hatalı');
+    }
+    const at = new Date().toISOString();
+    check(await admin.from('settings').update({ sessions_reset_at: at, sessions_reset_by: me.id, updated_at: at, updated_by: me.id }).eq('id', 1));
+    const sessions = check(await admin.rpc('revoke_all_sessions', { p_keep: me.id }));
+    return { result: { sessions }, audit: { sessions } };
+  },
+
   // Üst yönetici, diğer yöneticinin şifresini değiştirir (kendi şifresiyle onaylar); açık oturumlar kapanır
   async set_admin_password(me, b) {
     if (!me.is_super) throw new HttpError(403, 'Bu işlem yalnızca üst yönetici içindir');

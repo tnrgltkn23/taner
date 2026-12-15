@@ -286,6 +286,14 @@
             <input type="password" id="pw-new2" placeholder="Yeni şifre (tekrar)" autocomplete="new-password" minlength="4" required>
             <button class="btn navy" type="submit">Şifreyi değiştir</button>
           </form>
+          <div id="fo-box" class="hidden">
+            <h2 style="margin:22px 0 12px">Herkesi siteden çıkar</h2>
+            <form id="fo-form" class="stack">
+              <input type="password" id="fo-cur" placeholder="Sizin şifreniz (onay için)" autocomplete="off" required>
+              <button class="btn danger" type="submit">Herkesi çıkar</button>
+            </form>
+            <p class="muted small" style="margin:10px 0 0">Güncellemeden sonra kullanın. Uzmanlar ve yöneticiler bir dakika içinde çıkış yapar ve yeniden giriş yapmaları gerekir. Sizin oturumunuz açık kalır. Yalnızca üst yönetici görür.</p>
+          </div>
           <div id="ap-box" class="hidden">
             <h2 style="margin:22px 0 12px">Diğer yöneticinin şifresi</h2>
             <form id="ap-form" class="stack">

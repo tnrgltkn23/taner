@@ -634,7 +634,7 @@ $('r-table').addEventListener('click', (ev) => {
 // ---------------------------------------------------------------- Yönetici paneli
 const AUDIT_NAMES = {
   admin_login: 'Yönetici girişi', create_user: 'Kullanıcı ekleme', delete_user: 'Kullanıcı silme', set_user_password: 'Kullanıcı şifresi',
-  set_targets: 'Hedef kartı', set_maintenance: 'Bakım modu', upload_shifts: 'Vardiya yükleme', set_mola_maintenance: 'Mola bakım modu', change_own_password: 'Kendi şifresi', set_admin_password: 'Yönetici şifresi (üst yönetici)', set_count: 'Adet düzeltme',
+  set_targets: 'Hedef kartı', set_maintenance: 'Bakım modu', upload_shifts: 'Vardiya yükleme', set_mola_maintenance: 'Mola bakım modu', logout_all: 'Herkesi çıkar', change_own_password: 'Kendi şifresi', set_admin_password: 'Yönetici şifresi (üst yönetici)', set_count: 'Adet düzeltme',
   delete_entry: 'Kayıt silme', set_team: 'Takım değişikliği', create_team_leader: 'Takım lideri ekleme', delete_team_leader: 'Takım lideri silme',
   create_contest: 'Yarışma oluşturma', cancel_contest: 'Yarışma iptali', upload_official: 'Resmi rapor yükleme', portal_plans: 'Mola planı yükleme', portal_plan_delete: 'Mola planı silme',
   create_leader_login: 'Lider girişi açma', set_leader_password: 'Lider şifresi', delete_leader_login: 'Lider girişi kapatma', db_backup: 'Veritabanı yedeği', download_backup: 'Yedek indirme',
@@ -960,6 +960,7 @@ $('pw-form').addEventListener('submit', async (ev) => {
 
 // Üst yönetici: diğer yöneticinin şifresi
 async function renderAdminPw() {
+  $('fo-box').classList.toggle('hidden', !isSuper);
   if (!isSuper) return;
   const list = unwrap(await client.from('users').select('id, username').eq('role', 'admin').eq('is_super', false).eq('active', true).order('username'));
   fillSelect($('ap-user'), list.map((x) => ({ v: x.id, l: x.username })), list[0]?.id || '');
@@ -969,6 +970,13 @@ $('ap-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if ($('ap-new').value !== $('ap-new2').value) return toast('Yeni şifreler eşleşmiyor', 'error');
   try { await adminApi('set_admin_password', { id: $('ap-user').value, next: $('ap-new').value, current: $('ap-cur').value }); ev.target.reset(); toast('Yöneticinin şifresi değiştirildi', 'success'); } catch (e) { toast(e.message, 'error'); }
+  refresh();
+});
+
+$('fo-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (!await modal({ title: 'Herkesi siteden çıkar', message: 'Sizin dışınızdaki tüm uzman ve yöneticilerin oturumu kapanacak; yeniden giriş yapmaları gerekecek. Devam edilsin mi?', ok: 'Herkesi çıkar' })) return;
+  try { const { result } = await adminApi('logout_all', { current: $('fo-cur').value }); ev.target.reset(); toast(`Herkes çıkarıldı (${result.sessions} oturum kapatıldı)`, 'success'); } catch (e) { toast(e.message, 'error'); }
   refresh();
 });
 
