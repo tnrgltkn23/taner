@@ -65,20 +65,18 @@ export function setupBreaks({ client, userId, day, month, onChange }) {
     if (state && shown()) warn();
     onChange?.();
   }
-  // Mola bakım modu açıkken sayaçlar, kapalıyken yöneticinin yüklediği plan görünür.
+  // Mola planı her zaman görünür; mola bakım modu açıkken sayaçlar da görünür.
   // Kapalıyken süren bir mola varsa sayaçlar da açık kalır (dönüş yapılabilsin).
   let counters = false;
   const shown = () => counters || Boolean(open());
   function mode() {
     const on = shown();
     for (const s of ['.break-cards', '.break-day', '.break-log']) day.querySelector(s).classList.toggle('hidden', !on);
-    day.querySelector('.break-plan').classList.toggle('hidden', counters);
     if (!on) bar.classList.add('hidden');
   }
   function setMode(on) {
     if (counters === Boolean(on)) return;
-    counters = Boolean(on); planAt = 0; paint();
-    if (!counters) loadPlan().catch(() => {});
+    counters = Boolean(on); paint();
   }
   function paint() {
     mode();
@@ -104,7 +102,7 @@ export function setupBreaks({ client, userId, day, month, onChange }) {
   const hhmm = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   let planAt = 0;
   async function loadPlan() {
-    if (counters || Date.now() - planAt < 60_000) return;
+    if (Date.now() - planAt < 60_000) return;
     planAt = Date.now();
     const { data } = await client.auth.getSession();
     const res = await fetch('/api/mola/my-plan', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
