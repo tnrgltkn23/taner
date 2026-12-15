@@ -209,3 +209,5 @@ body.app .pano-stats dd { margin: 0; font-size: 3cqw; font-weight: 800; font-var
   body.app .pano-stats dt { font-size: 12px; font-weight: 500; opacity: .8; }
   body.app .pano-stats dd { font-size: 20px; }
 }
+body.app .home-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+body.app #pano-shot { display: inline-flex; align-items: center; gap: 6px; }

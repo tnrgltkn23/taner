@@ -3,7 +3,7 @@ import {
   fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs,
 } from './common.js';
 import { startClock, statsHtml } from './kokpit.js';
-import { setupPano } from './pano.js';
+import { setupPano, copyPano } from './pano.js';
 import { toTarget } from './coach.js';
 import { setupIdle, renderIdleLog, renderBreakLog } from './idle.js';
 import { loadForecast, mergeGroups, renderForecast, alertForecast } from './forecast.js';
@@ -160,6 +160,11 @@ function kpiCards(curRows, prevRows, c) {
 const dayOf = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
 startClock($('k-clock'));
 setupPano($('pano'), $('pano-bg'));
+$('pano-shot').addEventListener('click', async (ev) => {
+  const b = ev.currentTarget; b.disabled = true;
+  try { toast(await copyPano($('pano')) === 'copied' ? 'Pano görüntüsü kopyalandı. İstediğin yere yapıştırabilirsin (Ctrl+V).' : 'Tarayıcı panoya kopyalamaya izin vermedi; görüntü indirildi.', 'success'); }
+  catch (e) { toast(e.message || 'Görüntü alınamadı', 'error'); } finally { b.disabled = false; }
+});
 
 async function renderHome() {
   const today = istanbulToday();
