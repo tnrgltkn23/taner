@@ -156,11 +156,36 @@ export async function requireSession(role) {
   if (![].concat(role).includes(user.role)) { location.replace(homeOf(user.role)); return null; }
   client.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' && !leaving) location.replace('/'); });
   if (await resetSince(client, user, data.session)) return null;
+  if (idleLogout(client)) return null;
   setInterval(() => { if (!document.hidden) resetSince(client, user, data.session).catch(() => {}); }, 60_000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) resetSince(client, user, data.session).catch(() => {}); });
   return { client, user, session: data.session };
 }
 let leaving = false;
+// 30 dakika hiç hareket (fare, klavye, dokunma, kaydırma) olmazsa oturum kendiliğinden kapanır.
+// Son hareket zamanı tüm sekmelerde ortaktır; bilgisayar uykudan dönünce de denetlenir.
+const IDLE_MS = 30 * 60_000, ACT = 'sonHareket';
+const lastAct = () => { try { return Number(localStorage.getItem(ACT)) || 0; } catch { return 0; } };
+export function markActive() { try { localStorage.setItem(ACT, String(Date.now())); } catch { /* depolama kapalıysa denetim yapılmaz */ } }
+function idleLogout(client) {
+  const out = async () => {
+    if (leaving) return;
+    leaving = true;
+    try { localStorage.removeItem(ACT); } catch { /* yok say */ }
+    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    location.replace('/?e=zaman');
+  };
+  const t = lastAct();
+  if (t && Date.now() - t > IDLE_MS) { out(); return true; }
+  markActive();
+  let seen = 0;
+  const act = () => { const n = Date.now(); if (n - seen > 15_000) { seen = n; markActive(); } };
+  for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) addEventListener(e, act, { passive: true, capture: true });
+  const check = () => { const l = lastAct(); if (l && Date.now() - l > IDLE_MS) out(); };
+  setInterval(check, 30_000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  return false;
+}
 // Üst yönetici "Herkesi çıkar" dediyse, o andan önce açılmış oturum kapanır (kendisi hariç)
 const loginAt = (session) => {
   try {
@@ -185,6 +210,7 @@ async function myId(client) {
 
 export async function logout() {
   const client = await getClient();
+  try { localStorage.removeItem(ACT); } catch { /* yok say */ }
   await client.auth.signOut({ scope: 'local' });
   location.replace('/');
 }

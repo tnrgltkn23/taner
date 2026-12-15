@@ -1,10 +1,11 @@
-import { api, getClient, homeOf, showEnvBadge } from './common.js';
+import { api, getClient, homeOf, showEnvBadge, markActive } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const msg = (t) => { $('msg').textContent = t || ''; };
 showEnvBadge($('env'));
 if (new URLSearchParams(location.search).get('e') === 'oturum') msg('Oturumunuz sonlandırıldı. Lütfen tekrar giriş yapın.');
 if (new URLSearchParams(location.search).get('e') === 'cikis') msg('Site güncellendi. Lütfen yeniden giriş yapın.');
+if (new URLSearchParams(location.search).get('e') === 'zaman') msg('30 dakika işlem yapılmadığı için oturumunuz kapandı. Lütfen yeniden giriş yapın.');
 
 // Açık oturum varsa ilgili sayfaya geç
 (async () => {
@@ -43,6 +44,7 @@ async function finish(session, role) {
   const client = await getClient();
   const { error } = await client.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
   if (error) throw new Error(error.message);
+  markActive();
   document.dispatchEvent(new Event('giris-tamam')); // kar müziği sussun
   location.replace(homeOf(role));
 }
