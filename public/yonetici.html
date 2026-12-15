@@ -64,13 +64,13 @@
         </div>
       </div>
 
-      <div class="target-card">
-        <div class="title">Hedef</div>
-        <div class="targets">
-          <div class="t-col"><div class="t"><span>Post Pre Take Rate</span><b id="k-tpp">—</b></div><div class="delta" id="k-tpp-d"></div><div class="goal-line" id="k-tpp-c"></div></div>
-          <div class="cockpit-mid"><img src="/img/taner-eren-logo.png?v=2" alt="" width="112" height="112"><div class="cockpit-clock" id="k-clock"></div><dl id="k-stats"></dl></div>
-          <div class="t-col"><div class="t"><span>Savedesk Take Rate</span><b id="k-tsd">—</b></div><div class="delta" id="k-tsd-d"></div><div class="goal-line" id="k-tsd-c"></div></div>
-        </div>
+      <!-- Canlı pano: arka plan mevsime ve Elazığ havasına göre değişir (js/pano.js) -->
+      <div class="pano" id="pano">
+        <img class="pano-bg" id="pano-bg" alt="" width="1816" height="866">
+        <div class="pano-live"><span class="pano-dot"></span>Canlı <span id="k-clock"></span><span class="pano-sep">/</span><span id="pano-date"></span></div>
+        <div class="pano-kpi pano-pp"><span class="pano-name">Post Pre</span><b class="pano-val" id="k-pp">—</b><div class="pano-goal"><span>Hedef <span id="k-tpp">—</span></span><span class="pano-delta" id="k-tpp-d"></span></div><p class="pano-note" id="k-tpp-c"></p></div>
+        <div class="pano-kpi pano-sd"><span class="pano-name">Savedesk</span><b class="pano-val" id="k-sd">—</b><div class="pano-goal"><span>Hedef <span id="k-tsd">—</span></span><span class="pano-delta" id="k-tsd-d"></span></div><p class="pano-note" id="k-tsd-c"></p></div>
+        <dl class="pano-stats" id="k-stats"></dl>
       </div>
 
       <div id="k-forecast" style="margin-top:16px"></div>

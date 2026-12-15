@@ -2,7 +2,8 @@ import {
   requireSession, logout, unwrap, api, ITEMS, itemLabel, emptyTotals, rates, pct, rateHtml, istanbulToday, fmtShort,
   fmtLong, fmtTime, fmtDateTime, monthRange, esc, toast, modal, debounce, showEnvBadge, setLive, setupTabs,
 } from './common.js';
-import { gaugeHtml, startClock, statsHtml } from './kokpit.js';
+import { startClock, statsHtml } from './kokpit.js';
+import { setupPano } from './pano.js';
 import { toTarget } from './coach.js';
 import { setupIdle, renderIdleLog, renderBreakLog } from './idle.js';
 import { loadForecast, mergeGroups, renderForecast, alertForecast } from './forecast.js';
@@ -158,6 +159,7 @@ function kpiCards(curRows, prevRows, c) {
 
 const dayOf = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
 startClock($('k-clock'));
+setupPano($('pano'), $('pano-bg'));
 
 async function renderHome() {
   const today = istanbulToday();
@@ -183,29 +185,24 @@ async function renderHome() {
   const general = kpiCards(curRows, prevRows, c);
   $('k-general').innerHTML = general.html;
 
-  // Hedef kartı: genel oranın hedefe uzaklığı
+  // Canlı pano: oran, hedefe uzaklık ve hedefe kalan ikna (seçili dönem, tüm ekip)
   $('k-tpp').textContent = pct(tpp);
   $('k-tsd').textContent = pct(tsd);
-  for (const [el, rate, target] of [[$('k-tpp-d'), general.r.pp, tpp], [$('k-tsd-d'), general.r.sd, tsd]]) {
-    el.className = 'delta';
-    if (rate === null) { el.textContent = 'Henüz veri yok'; continue; }
-    const d = (rate - target) * 100;
-    el.classList.add(d >= 0 ? 'up' : 'down');
-    el.textContent = d >= 0 ? `▲ +${fmt1(d)} puan hedefin üstünde` : `▼ ${fmt1(d)} puan hedefin altında`;
-  }
-
-  // Yapılan adetler ve hedefe kalan ikna (seçili dönem, tüm ekip)
-  for (const [el, g, target] of [[$('k-tpp-c'), 'pp', tpp], [$('k-tsd-c'), 'sd', tsd]]) {
-    const list = ITEMS.filter((i) => i.group === g);
-    const total = list.reduce((n, i) => n + general.cur[i.code], 0);
+  for (const [g, target] of [['pp', tpp], ['sd', tsd]]) {
+    const rate = general.r[g], d = $(`k-t${g}-d`);
+    $(`k-${g}`).textContent = pct(rate);
+    d.className = 'pano-delta';
+    if (rate === null) d.textContent = '';
+    else { const x = (rate - target) * 100; d.classList.add(x >= 0 ? 'up' : 'down'); d.textContent = `${x >= 0 ? '+' : '−'}${fmt1(Math.abs(x))} puan`; }
+    const total = ITEMS.filter((i) => i.group === g).reduce((n, i) => n + general.cur[i.code], 0);
     const left = toTarget(general.cur[`${g}_ikna`], total, target);
-    const note = !left ? 'Henüz kayıt yok' : !left.ok ? (left.need === null ? 'Hedefin altında' : `Hedefe ${left.need.toLocaleString('tr-TR')} ikna kaldı`)
-      : left.spare > 0 ? `Hedefte · ${left.spare.toLocaleString('tr-TR')} olumsuz payı var` : 'Hedefte · payı kalmadı';
-    el.innerHTML = `${gaugeHtml({ label: g === 'pp' ? 'Post Pre' : 'Savedesk', rate: general.r[g], target, note })}<div class="goal-items">${list.map((i) => `<span>${esc(i.label)} <b>${general.cur[i.code].toLocaleString('tr-TR')}</b></span>`).join('')}<span>Toplam <b>${total.toLocaleString('tr-TR')}</b></span></div>`;
+    $(`k-t${g}-c`).textContent = !left ? 'Henüz kayıt yok' : !left.ok ? (left.need === null ? 'Hedefin altında' : `Hedefe ${left.need.toLocaleString('tr-TR')} ikna kaldı`)
+      : left.spare > 0 ? `${left.spare.toLocaleString('tr-TR')} olumsuz payı var` : 'Hedefte, payı kalmadı';
   }
+  $('pano-date').textContent = new Date(today + 'T12:00:00Z').toLocaleDateString('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 
   const active = users.filter((u) => u.active);
-  $('k-stats').innerHTML = statsHtml([['Toplam ikna', iknaOf(general.cur).toLocaleString('tr-TR')], ['Toplam oran', pct(totalRate(general.cur))], ['Bugün kayıt giren', `${active.filter((u) => u.last_entry_at && dayOf(u.last_entry_at) === today).length} / ${active.length}`]]);
+  $('k-stats').innerHTML = statsHtml([['Total İkna', pct(totalRate(general.cur))], ['Toplam İkna', iknaOf(general.cur).toLocaleString('tr-TR')], ['Katılım', `${active.filter((u) => u.last_entry_at && dayOf(u.last_entry_at) === today).length} / ${active.length}`]]);
 
   // Takım lideri bazlı
   const groups = teams.map((t) => ({ id: t.id, name: t.name }));

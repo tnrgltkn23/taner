@@ -168,3 +168,44 @@ body.app .contest-pop .box { border-top-color: var(--brand); }
 .lock-bar .lock-item { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #f5c9c9; border-radius: 8px; padding: 4px 6px 4px 10px; }
 
 body.app .mola-frame { background: transparent; box-shadow: none; border-radius: 0; min-height: 86vh; }
+
+/* ---------- Ana Sayfa canlı panosu (js/pano.js) ---------- */
+body.app .pano { --ink: #0b2347; position: relative; container-type: inline-size; aspect-ratio: 1816 / 866; border-radius: var(--radius); overflow: hidden; background: linear-gradient(#2f7fd6, #8cc4f2 60%, #0b2347 86%); color: #fff; font-family: Gilroy, var(--font, system-ui), sans-serif; isolation: isolate; }
+body.app .pano-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+body.app .pano-bg:not([src]) { visibility: hidden; }
+body.app .pano :is(.pano-live, .pano-kpi) { text-shadow: 0 1px 2px rgba(5, 25, 60, .55), 0 2px 14px rgba(5, 25, 60, .35); }
+body.app .pano-live { position: absolute; top: 3.2%; right: 2.6%; display: flex; align-items: center; gap: .7cqw; font-size: 1.25cqw; font-weight: 600; font-variant-numeric: tabular-nums; }
+body.app .pano-dot { width: .8cqw; height: .8cqw; border-radius: 50%; background: #3ee0a1; box-shadow: 0 0 0 .3cqw rgba(62, 224, 161, .25); }
+body.app .pano-sep { opacity: .7; }
+body.app .pano-kpi { position: absolute; top: 13%; width: 26%; display: flex; flex-direction: column; }
+body.app .pano-pp { left: 7.5%; }
+body.app .pano-sd { left: 68%; }
+body.app .pano-name { font-size: 1.95cqw; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; }
+body.app .pano-val { font-size: 7.6cqw; font-weight: 800; line-height: .95; margin: .3cqw 0 .5cqw -.3cqw; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+body.app .pano-pp .pano-val { color: #6ff0c0; }
+body.app .pano-sd .pano-val { color: #ffe0ad; }
+body.app .pano-goal { display: flex; gap: 2cqw; font-size: 1.85cqw; font-weight: 700; }
+body.app .pano-delta.up { color: #6ff0c0; }
+body.app .pano-delta.down { color: #ffd27a; }
+body.app .pano-note { margin: .4cqw 0 0; font-size: 1.35cqw; font-weight: 500; opacity: .95; }
+body.app .pano-stats { position: absolute; left: 0; right: 0; bottom: 0; height: 13.5%; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; background: linear-gradient(180deg, rgba(11, 35, 71, .9), #0b2347); }
+body.app .pano-stats div { display: flex; align-items: baseline; justify-content: center; gap: 3.2cqw; padding: 0 2cqw; border-left: 1px solid rgba(255, 255, 255, .28); }
+body.app .pano-stats div:first-child { border-left: 0; }
+body.app .pano-stats dt { font-size: 1.65cqw; font-weight: 600; }
+body.app .pano-stats dd { margin: 0; font-size: 3cqw; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Dar ekranda görsel üstte, rakamlar altta lacivert zeminde */
+@media (max-width: 760px) {
+  body.app .pano { aspect-ratio: auto; display: grid; grid-template-columns: 1fr 1fr; background: var(--ink); padding-top: calc(100% * 866 / 1816); }
+  body.app .pano-bg { height: auto; aspect-ratio: 1816 / 866; bottom: auto; }
+  body.app .pano-live { top: 8px; right: 10px; font-size: 11px; gap: 5px; }
+  body.app .pano-dot { width: 7px; height: 7px; box-shadow: none; }
+  body.app .pano-kpi { position: static; width: auto; padding: 14px 14px 10px; text-shadow: none; }
+  body.app .pano-name { font-size: 12px; }
+  body.app .pano-val { font-size: 34px; margin: 4px 0; }
+  body.app .pano-goal { font-size: 13px; gap: 8px; flex-wrap: wrap; }
+  body.app .pano-note { font-size: 12px; margin-top: 3px; }
+  body.app .pano-stats { position: static; grid-column: 1 / -1; height: auto; padding: 10px 0 12px; border-top: 1px solid rgba(255, 255, 255, .15); background: none; }
+  body.app .pano-stats div { flex-direction: column; align-items: center; gap: 2px; padding: 0 6px; }
+  body.app .pano-stats dt { font-size: 12px; font-weight: 500; opacity: .8; }
+  body.app .pano-stats dd { font-size: 20px; }
+}
