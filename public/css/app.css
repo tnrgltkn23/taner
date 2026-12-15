@@ -166,3 +166,5 @@ body.app .contest-pop .box { border-top-color: var(--brand); }
 .lock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #f5b5b5; background: #fdecec; border-radius: 10px; }
 .lock-bar .lock-title { font-weight: 700; color: #b42318; }
 .lock-bar .lock-item { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #f5c9c9; border-radius: 8px; padding: 4px 6px 4px 10px; }
+
+body.app .mola-frame { background: transparent; box-shadow: none; border-radius: 0; min-height: 86vh; }

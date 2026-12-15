@@ -48,7 +48,8 @@ export function setupBreaks({ client, userId, day, month, onChange }) {
       <h2>${title}</h2><span class="muted small">En çok ${BREAK_LIMIT[k]} dakika</span><div class="break-clock num" role="timer" aria-label="${title} sayacı">00:00:00</div><p class="break-note muted"></p>
       <button type="button" class="btn green" disabled></button><p class="break-total"></p></div>`).join('')}</div>
     <div class="card break-day"><div class="card-head"><h2>Günlük mola hakkı</h2><span class="num" data-left></span></div><div class="break-meter"><i></i></div></div>
-    <div class="card"><div class="card-head"><h2>Bugünkü molalarım</h2><span class="muted small" data-day></span></div><div class="table-wrap"><table></table></div></div>`;
+    <div class="card"><div class="card-head"><h2>Bugünkü molalarım</h2><span class="muted small" data-day></span></div><div class="table-wrap"><table></table></div></div>
+    <div class="card break-plan" style="margin-top:16px"><div class="card-head"><h2>Bugünkü mola planım</h2><span class="muted small" data-plan-sub></span></div><div data-plan></div></div>`;
 
   function tick() {
     for (const [k] of KINDS) {
@@ -83,7 +84,39 @@ export function setupBreaks({ client, userId, day, month, onChange }) {
     const sent = Date.now(), out = unwrap(await client.rpc('my_breaks', args));
     skew = Date.parse(out.now) - (sent + Date.now()) / 2; state = out; error = '';
   }
+  // Yöneticinin yüklediği mola planı: yalnızca uzmanın kendi satırı gelir
+  const hhmm = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  let planAt = 0;
+  async function loadPlan() {
+    if (Date.now() - planAt < 60_000) return;
+    planAt = Date.now();
+    const { data } = await client.auth.getSession();
+    const res = await fetch('/api/mola/my-plan', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
+    const out = await res.json().catch(() => ({}));
+    const body = day.querySelector('[data-plan]'), sub = day.querySelector('[data-plan-sub]');
+    if (!res.ok) { planAt = 0; body.innerHTML = '<p class="empty">Mola planı alınamadı.</p>'; return; }
+    const p = out.plan;
+    if (!p) {
+      sub.textContent = '';
+      body.innerHTML = `<p class="empty">${{ name: 'Ad soyadınız tanımlı olmadığı için planınız eşleştirilemedi. Yöneticinize bildirin.', absent: 'Bugün izinli / raporlu olarak işaretlendiniz; mola planınız yok.', missing: 'Bugünkü planda adınız bulunamadı. Yöneticinize bildirin.' }[out.reason] || 'Bugün için mola planı henüz yüklenmedi.'}</p>`;
+      return;
+    }
+    // Gece vardiyasında gün dönümünden sonraki saatler ertesi güne sayılır
+    const shift = (m) => (p.start != null && p.end != null && p.end <= p.start && m < p.start ? m + 1440 : m);
+    const [h, mi] = fmtTime(new Date().toISOString()).split(':').map(Number);
+    const now = h * 60 + mi + (p.date < out.today ? 1440 : 0);
+    const slots = [...p.breaks.map((m, i) => ({ label: `${i + 1}. Mola`, m, len: p.settings.breakMin })), { label: 'Yemek', m: p.lunch, len: p.settings.lunchMin }]
+      .filter((s) => s.m !== null).map((s) => ({ ...s, at: shift(s.m) })).sort((a, b) => a.at - b.at);
+    const next = slots.find((s) => s.at > now);
+    const state = (s) => (now >= s.at + s.len ? ['gray', 'Bitti'] : now >= s.at ? ['green', `Şu an · ${s.at + s.len - now} dk kaldı`] : s === next ? ['amber', `Sırada · ${s.at - now} dk sonra`] : ['', '']);
+    sub.textContent = `${fmtLong(p.date)}${p.start != null && p.end != null ? ` · Vardiya ${hhmm(p.start)}–${hhmm(p.end)}` : ''}`;
+    body.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Sıra</th><th class="left">Mola</th><th>Saat</th><th>Durum</th></tr></thead><tbody>${slots.map((s, i) => {
+      const [c, t] = state(s);
+      return `<tr><td class="num">${i + 1}</td><td class="left"><b>${s.label}</b></td><td class="num">${hhmm(s.at)}–${hhmm(s.at + s.len)}</td><td>${t ? `<span class="pill ${c}">${t}</span>` : ''}</td></tr>`;
+    }).join('') || '<tr><td colspan="4" class="empty">Planınızda mola saati yok.</td></tr>'}</tbody></table></div>`;
+  }
   async function load() {
+    loadPlan().catch(() => {});
     if (busy) return;
     try { await call({}); } catch (e) { error = 'Mola bilgisi alınamadı'; paint(); throw e; }
     paint();

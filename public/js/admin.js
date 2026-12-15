@@ -1063,7 +1063,11 @@ setInterval(() => { if (!document.hidden) checkLocks().catch(() => {}); }, 30_00
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLocks().catch(() => {}); });
 checkLocks().catch(() => {});
 
-const renderers = { home: renderHome, daily: renderDaily, history: renderHistory, scorecard: () => scorecard.render(), report: renderReport, feedback: renderFeedback, panel: renderPanel, logins: renderLogins };
+const showMola = (v) => async () => {
+  const f = document.querySelector(`section[data-panel="mola-${v}"] iframe`);
+  if (f && !f.src) f.src = f.dataset.src;
+};
+const renderers = { 'mola-live': showMola('live'), 'mola-day-plan': showMola('day-plan'), 'mola-week': showMola('week'), home: renderHome, daily: renderDaily, history: renderHistory, scorecard: () => scorecard.render(), report: renderReport, feedback: renderFeedback, panel: renderPanel, logins: renderLogins };
 setupTabs($('nav'), (t) => { tab = t; refresh(); });
 
 let running = false; let again = false;
