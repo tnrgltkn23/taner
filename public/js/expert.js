@@ -60,7 +60,8 @@ function renderStats() {
 }
 
 async function loadSettings() {
-  settings = unwrap(await client.from('settings').select('postpre_target, savedesk_target, maintenance').eq('id', 1).single());
+  settings = unwrap(await client.from('settings').select('postpre_target, savedesk_target, maintenance, mola_maintenance').eq('id', 1).single());
+  breaks?.setMode(settings.mola_maintenance);
   $('maint').classList.toggle('hidden', !settings.maintenance);
 }
 

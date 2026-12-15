@@ -71,6 +71,7 @@ async function loadBase() {
   if (m) { isSuper = Boolean(unwrap(m)?.is_super); $('tab-logins').classList.toggle('hidden', !isSuper); $('tab-report').classList.toggle('hidden', !isSuper); }
   firstLoad = false;
   $('maint-badge').classList.toggle('hidden', !settings.maintenance);
+  $('mola-maint-badge').classList.toggle('hidden', !settings.mola_maintenance);
   fillUserSelects();
 }
 
@@ -671,6 +672,8 @@ async function renderPanel() {
   $('tg-sd').value = Math.round(Number(settings.savedesk_target) * 1000) / 10;
   $('maint').checked = settings.maintenance;
   $('maint-text').textContent = settings.maintenance ? 'Açık — uzmanlar siteyi kullanamıyor' : 'Kapalı';
+  $('mola-maint').checked = Boolean(settings.mola_maintenance);
+  $('mola-maint-text').textContent = settings.mola_maintenance ? 'Açık — uzmanlar mola sayaçlarını kullanıyor' : 'Kapalı — uzmanlar mola planını görüyor';
 
   // Kullanıcılar (takım lideri seçimi ile)
   const active = users.filter((u) => u.active);
@@ -797,6 +800,13 @@ $('targets-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   try { await adminApi('set_targets', { postpre: Number($('tg-pp').value), savedesk: Number($('tg-sd').value) }); toast('Hedef kartı güncellendi', 'success'); } catch (e) { toast(e.message, 'error'); }
   refresh();
+});
+$('mola-maint').addEventListener('change', async (ev) => {
+  const on = ev.target.checked;
+  if (!await modal({ title: on ? 'Mola bakım modunu aç' : 'Mola bakım modunu kapat', message: on ? 'Mola planı gizlenecek. Uzmanlar "Molaya çıktım / Moladan döndüm" sayaçlarını kullanacak ve aşımlar karneye işlenecek. Devam edilsin mi?' : 'Uzmanlar yeniden mola planını görecek, sayaçlar gizlenecek.', ok: on ? 'Aç' : 'Kapat' })) { ev.target.checked = !on; return; }
+  try { await adminApi('set_mola_maintenance', { on }); toast(on ? 'Mola bakım modu açıldı' : 'Mola bakım modu kapatıldı', 'success'); } catch (e) { toast(e.message, 'error'); ev.target.checked = !on; }
+  refresh();
+  idle.check();
 });
 $('maint').addEventListener('change', async (ev) => {
   const on = ev.target.checked;

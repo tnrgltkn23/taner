@@ -48,7 +48,7 @@ export function setupBreaks({ client, userId, day, month, onChange }) {
       <h2>${title}</h2><span class="muted small">En çok ${BREAK_LIMIT[k]} dakika</span><div class="break-clock num" role="timer" aria-label="${title} sayacı">00:00:00</div><p class="break-note muted"></p>
       <button type="button" class="btn green" disabled></button><p class="break-total"></p></div>`).join('')}</div>
     <div class="card break-day"><div class="card-head"><h2>Günlük mola hakkı</h2><span class="num" data-left></span></div><div class="break-meter"><i></i></div></div>
-    <div class="card"><div class="card-head"><h2>Bugünkü molalarım</h2><span class="muted small" data-day></span></div><div class="table-wrap"><table></table></div></div>
+    <div class="card break-log"><div class="card-head"><h2>Bugünkü molalarım</h2><span class="muted small" data-day></span></div><div class="table-wrap"><table></table></div></div>
     <div class="card break-plan" style="margin-top:16px"><div class="card-head"><h2>Bugünkü mola planım</h2><span class="muted small" data-plan-sub></span></div><div data-plan></div></div>`;
 
   function tick() {
@@ -62,10 +62,26 @@ export function setupBreaks({ client, userId, day, month, onChange }) {
     box.classList.toggle('over', total >= all);
     box.querySelector('i').style.width = `${Math.min(100, (total / all) * 100)}%`;
     box.querySelector('[data-left]').innerHTML = `<b>${hms(total)}</b> / ${hms(all)} · ${total >= all ? (total > all ? `Aşım ${hms(total - all)}` : 'Hakkınız doldu') : `Kalan ${hms(all - total)}`}`;
-    if (state) warn();
+    if (state && shown()) warn();
     onChange?.();
   }
+  // Mola bakım modu açıkken sayaçlar, kapalıyken yöneticinin yüklediği plan görünür.
+  // Kapalıyken süren bir mola varsa sayaçlar da açık kalır (dönüş yapılabilsin).
+  let counters = false;
+  const shown = () => counters || Boolean(open());
+  function mode() {
+    const on = shown();
+    for (const s of ['.break-cards', '.break-day', '.break-log']) day.querySelector(s).classList.toggle('hidden', !on);
+    day.querySelector('.break-plan').classList.toggle('hidden', counters);
+    if (!on) bar.classList.add('hidden');
+  }
+  function setMode(on) {
+    if (counters === Boolean(on)) return;
+    counters = Boolean(on); planAt = 0; paint();
+    if (!counters) loadPlan().catch(() => {});
+  }
   function paint() {
+    mode();
     const o = open();
     for (const [k, , go, back] of KINDS) {
       const card = day.querySelector(`[data-kind=${k}]`), b = card.querySelector('button'), on = o?.kind === k, last = (state?.rows || []).filter((r) => r.kind === k && !r.forgotten).at(-1);
@@ -88,7 +104,7 @@ export function setupBreaks({ client, userId, day, month, onChange }) {
   const hhmm = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   let planAt = 0;
   async function loadPlan() {
-    if (Date.now() - planAt < 60_000) return;
+    if (counters || Date.now() - planAt < 60_000) return;
     planAt = Date.now();
     const { data } = await client.auth.getSession();
     const res = await fetch('/api/mola/my-plan', { cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
@@ -161,5 +177,5 @@ export function setupBreaks({ client, userId, day, month, onChange }) {
   }
   paint();
   // Ortadaki panoda görünen satır: süren mola
-  return { load, loadMonth, current: () => { const o = open(); return o ? [nameOf(o.kind), hms(secs(o))] : null; } };
+  return { load, loadMonth, setMode, current: () => { const o = open(); return o ? [nameOf(o.kind), hms(secs(o))] : null; } };
 }

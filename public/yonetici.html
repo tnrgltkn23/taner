@@ -45,6 +45,7 @@
       <span class="spacer"></span>
       <button class="btn sm hidden" id="notify" type="button">Bildirimleri aç</button>
       <span id="maint-badge" class="pill red hidden">BAKIM MODU AÇIK</span>
+      <span id="mola-maint-badge" class="pill amber hidden">MOLA BAKIMDA</span>
       <span id="live" class="live"><span class="dot"></span><span class="txt">Bağlanıyor…</span></span>
     </header>
 
@@ -195,6 +196,9 @@
           <div class="card-head"><h2>Bakım modu</h2></div>
           <label class="switch"><input type="checkbox" id="maint"> <span id="maint-text">Kapalı</span></label>
           <p class="muted small" style="margin:10px 0 0">Açıkken uzmanlar giriş yapamaz ve açık ekranlarda bakım uyarısı görür. Yönetici çalışmaya devam eder.</p>
+          <h2 style="margin:18px 0 10px">Mola bakım modu</h2>
+          <label class="switch"><input type="checkbox" id="mola-maint"> <span id="mola-maint-text">Kapalı</span></label>
+          <p class="muted small" style="margin:10px 0 0">Kapalıyken uzmanlar yüklenen mola planını görür; 45 dakika uyarısı plandaki molaları düşer. Açıkken plan gizlenir, uzmanlar "Molaya çıktım / Moladan döndüm" sayaçlarını kullanır; 45 dakika uyarısı sayaçtaki molaları düşer, 10 / 30 / 90 dakika aşımları işlenir.</p>
         </div>
       </div>
 
