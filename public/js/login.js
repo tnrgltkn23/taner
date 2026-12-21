@@ -5,7 +5,7 @@ const msg = (t) => { $('msg').textContent = t || ''; };
 showEnvBadge($('env'));
 if (new URLSearchParams(location.search).get('e') === 'oturum') msg('Oturumunuz sonlandırıldı. Lütfen tekrar giriş yapın.');
 if (new URLSearchParams(location.search).get('e') === 'cikis') msg('Site güncellendi. Lütfen yeniden giriş yapın.');
-if (new URLSearchParams(location.search).get('e') === 'zaman') msg('30 dakika işlem yapılmadığı için oturumunuz kapandı. Lütfen yeniden giriş yapın.');
+if (new URLSearchParams(location.search).get('e') === 'zaman') msg('1 saat işlem yapılmadığı için oturumunuz kapandı. Lütfen yeniden giriş yapın.');
 
 // Açık oturum varsa ilgili sayfaya geç
 (async () => {

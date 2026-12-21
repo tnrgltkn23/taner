@@ -162,9 +162,9 @@ export async function requireSession(role) {
   return { client, user, session: data.session };
 }
 let leaving = false;
-// 30 dakika hiç hareket (fare, klavye, dokunma, kaydırma) olmazsa oturum kendiliğinden kapanır.
+// 1 saat hiç hareket (fare, klavye, dokunma, kaydırma) olmazsa oturum kendiliğinden kapanır.
 // Son hareket zamanı tüm sekmelerde ortaktır; bilgisayar uykudan dönünce de denetlenir.
-const IDLE_MS = 30 * 60_000, ACT = 'sonHareket';
+const IDLE_MS = 60 * 60_000, ACT = 'sonHareket';
 const lastAct = () => { try { return Number(localStorage.getItem(ACT)) || 0; } catch { return 0; } };
 export function markActive() { try { localStorage.setItem(ACT, String(Date.now())); } catch { /* depolama kapalıysa denetim yapılmaz */ } }
 function idleLogout(client) {
