@@ -2,7 +2,7 @@
 // ve yönetici işlem geçmişine (admin_audit) yazılır.
 import {
   handler, HttpError, adminClient, check, requireAdmin, audit, normUsername, hashPassword, verifyPassword,
-  USERNAME_RE, USER_PASSWORD_RE, UUID_RE, ITEMS, tooMany, recordAttempt,
+  USERNAME_RE, USER_PASSWORD_RE, UUID_RE, ITEMS, tooMany, recordAttempt, LOCK, adminPassword,
 } from './_lib/core.js';
 import { runBackup, listBackups, backupUrl } from './_lib/backup.js';
 
@@ -69,7 +69,6 @@ function contestGoal(pp, sd, total) {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ve ${parts.at(-1)}` : parts[0];
 }
 
-const LOCK_MIN = 15; const USER_LOCK = 5; const IP_LOCK = 25; // api/login/user.js ile aynı
 
 const actions = {
   async create_user(me, b) {
@@ -309,8 +308,7 @@ const actions = {
     const admin = adminClient();
     const row = check(await admin.from('users').select('password_hash').eq('id', me.id).single());
     if (!verifyPassword(String(b.current || ''), row.password_hash)) throw new HttpError(400, 'Mevcut şifre hatalı');
-    const next = String(b.next || '');
-    if (next.length < 4 || next.length > 100) throw new HttpError(400, 'Yeni şifre en az 4 karakter olmalı');
+    const next = adminPassword(b.next);
     check(await admin.from('users').update({ password_hash: hashPassword(next), updated_at: new Date().toISOString() }).eq('id', me.id));
     return { audit: {} };
   },
@@ -336,8 +334,7 @@ const actions = {
   async set_admin_password(me, b) {
     if (!me.is_super) throw new HttpError(403, 'Bu işlem yalnızca üst yönetici içindir');
     const id = uuid(b.id, 'yönetici');
-    const next = String(b.next || '');
-    if (next.length < 4 || next.length > 100) throw new HttpError(400, 'Yeni şifre en az 4 karakter olmalı');
+    const next = adminPassword(b.next);
     const key = `super:${me.id}`;
     if (await tooMany('admin_pw', key, 5, 15)) throw new HttpError(429, 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.');
     const admin = adminClient();
@@ -412,33 +409,42 @@ const actions = {
     return { result: { sent: found.length }, audit: { to: found.length === 1 ? found[0].username : `${found.length} kullanıcı`, sender: senderName, message: message.slice(0, 120) } };
   },
 
-  // Giriş kilitleri: son 15 dakikada kullanıcı başına 5, ağ (IP) başına 25 hatalı deneme girişi kilitler
+  // Giriş kilitleri (ayrıntı: LOCK, _lib/core.js). Kısa kilit yalnızca hatalı denenen ağdan girişi kapatır;
+  // günlük kilit hesabı her yerden kapatır.
   async list_locks() {
-    const since = new Date(Date.now() - LOCK_MIN * 60_000).toISOString();
+    const now = Date.now(), short = LOCK.min * 60_000, day = LOCK.dayHours * 3600_000;
     const rows = check(await adminClient().from('auth_attempts').select('key, created_at')
-      .eq('kind', 'user').eq('success', false).gte('created_at', since).order('created_at').limit(5000));
+      .eq('kind', 'user').eq('success', false).gte('created_at', new Date(now - day).toISOString()).order('created_at').limit(10000));
     const by = new Map();
     for (const r of rows) (by.get(r.key) || by.set(r.key, []).get(r.key)).push(Date.parse(r.created_at));
-    const users = []; let ipLocks = 0; let ipUntil = 0;
-    for (const [key, ts] of by) {
-      const max = key.startsWith('u:') ? USER_LOCK : IP_LOCK;
-      if (ts.length < max) continue;
-      const until = ts[ts.length - max] + LOCK_MIN * 60_000; // bu denemenin süresi dolunca kilit kalkar
-      if (key.startsWith('u:')) users.push({ username: key.slice(2), fails: ts.length, until: new Date(until).toISOString() });
-      else { ipLocks += 1; ipUntil = Math.max(ipUntil, until); }
+    const users = new Map(); let ipLocks = 0; let ipUntil = 0;
+    const add = (name, until, wide) => {
+      const u = users.get(name) || { username: name, until: 0, day: false };
+      u.until = Math.max(u.until, until); u.day ||= wide; users.set(name, u);
+    };
+    for (const [key, all] of by) {
+      if (key.startsWith('u:')) {
+        if (all.length >= LOCK.day) add(key.slice(2), all[all.length - LOCK.day] + day, true);
+        continue;
+      }
+      const ts = all.filter((t) => t > now - short);
+      if (key.startsWith('ui:') && ts.length >= LOCK.userIp) add(key.slice(3, key.lastIndexOf('|')), ts[ts.length - LOCK.userIp] + short, false);
+      else if (key.startsWith('ip:') && ts.length >= LOCK.ip) { ipLocks += 1; ipUntil = Math.max(ipUntil, ts[ts.length - LOCK.ip] + short); }
     }
-    users.sort((a, b) => a.username.localeCompare(b.username, 'tr'));
-    return { result: { users, ip_locks: ipLocks, ip_until: ipLocks ? new Date(ipUntil).toISOString() : null }, noAudit: true };
+    const list = [...users.values()].map((u) => ({ ...u, until: new Date(u.until).toISOString() }))
+      .sort((a, b) => a.username.localeCompare(b.username, 'tr'));
+    return { result: { users: list, ip_locks: ipLocks, ip_until: ipLocks ? new Date(ipUntil).toISOString() : null }, noAudit: true };
   },
   async unlock_login(me, b) {
-    const q = adminClient().from('auth_attempts').delete().eq('kind', 'user').eq('success', false);
+    const del = () => adminClient().from('auth_attempts').delete().eq('kind', 'user').eq('success', false);
     if (b.network) {
-      check(await q.like('key', 'ip:%'));
+      check(await del().like('key', 'ip:%'));
       return { audit: { network: true } };
     }
     const username = String(b.username || '');
     if (!USERNAME_RE.test(username)) throw new HttpError(400, 'Geçersiz kullanıcı adı');
-    check(await q.eq('key', `u:${username}`));
+    check(await del().eq('key', `u:${username}`));
+    check(await del().like('key', `ui:${username.replace(/[\\_%]/g, '\\$&')}|%`));
     return { audit: { username } };
   },
 

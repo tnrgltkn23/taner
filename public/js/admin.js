@@ -1066,12 +1066,12 @@ async function renderFeedback() {
 }
 
 // ---------------------------------------------------------------- Giriş kilitleri (tüm ekranlarda üst şerit)
-const lockMin = (iso) => Math.max(1, Math.ceil((Date.parse(iso) - Date.now()) / 60_000));
+const lockMin = (iso) => { const m = Math.max(1, Math.ceil((Date.parse(iso) - Date.now()) / 60_000)); return m > 90 ? `${Math.ceil(m / 60)} sa` : `${m} dk`; };
 async function checkLocks() {
   const { result: r } = await adminApi('list_locks');
   const bar = $('lock-bar');
-  const parts = r.users.map((u) => `<span class="lock-item"><b>${esc(u.username)}</b> <span class="muted small">${lockMin(u.until)} dk</span><button class="btn sm" data-unlock="${esc(u.username)}">Kilidi aç</button></span>`);
-  if (r.ip_locks) parts.push(`<span class="lock-item"><b>Ortak ağ</b> <span class="muted small">çok fazla hatalı deneme · ${lockMin(r.ip_until)} dk</span><button class="btn sm" data-unlock-net="1">Ağ kilidini aç</button></span>`);
+  const parts = r.users.map((u) => `<span class="lock-item"><b>${esc(u.username)}</b> <span class="muted small">${u.day ? 'hesap kilitli · ' : ''}${lockMin(u.until)}</span><button class="btn sm" data-unlock="${esc(u.username)}">Kilidi aç</button></span>`);
+  if (r.ip_locks) parts.push(`<span class="lock-item"><b>Ortak ağ</b> <span class="muted small">çok fazla hatalı deneme · ${lockMin(r.ip_until)}</span><button class="btn sm" data-unlock-net="1">Ağ kilidini aç</button></span>`);
   bar.innerHTML = parts.length ? `<span class="lock-title">🔒 Şifre kilidi:</span>${parts.join('')}` : '';
   bar.classList.toggle('hidden', !parts.length);
 }

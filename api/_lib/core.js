@@ -62,6 +62,22 @@ export function clientIp(req) {
   return (Array.isArray(fwd) ? fwd[0] : fwd || '').split(',')[0].trim() || req.socket?.remoteAddress || 'unknown';
 }
 
+// Uzman / lider girişi kilitleri:
+// - aynı kullanıcı + aynı ağdan 15 dakikada 5 hatalı deneme o ağdan girişi 15 dakika kapatır (başka yerden deneyen kişi uzmanı kilitleyemez)
+// - bir ağdan 15 dakikada 25 hatalı deneme o ağı 15 dakika kapatır
+// - bir hesaba 24 saatte toplam 20 hatalı deneme hesabı kilitler; yönetici açar (açılmazsa 24 saatte kendiliğinden kalkar)
+export const LOCK = { min: 15, userIp: 5, ip: 25, dayHours: 24, day: 20 };
+
+// Yönetici şifresi: en az 10 karakter, tahmin edilmesi kolay diziler kabul edilmez
+export function adminPassword(v) {
+  const p = String(v || '');
+  if (p.length < 10 || p.length > 100) throw new HttpError(400, 'Yönetici şifresi en az 10 karakter olmalı');
+  const low = p.toLocaleLowerCase('tr-TR');
+  const easy = ['0123456789', '1234567890', '9876543210', 'abcdefghij', 'qwertyuiop', 'asdfghjkl', 'password', 'sifre', 'şifre', 'admin', 'yonetici', 'yönetici'];
+  if (new Set(low).size < 5 || easy.some((e) => low.includes(e) || e.includes(low))) throw new HttpError(400, 'Bu şifre çok kolay. Harf, rakam ve farklı karakterler içeren daha güçlü bir şifre seçin');
+  return p;
+}
+
 export const USERNAME_RE = /^[a-z0-9._-]{2,40}$/;
 export const USER_PASSWORD_RE = /^\d{5}$/;
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

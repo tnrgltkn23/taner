@@ -12,14 +12,13 @@ export default handler(['POST'], async (req, body) => {
 
   const ip = clientIp(req);
   const admin = adminClient();
-  const [lockIp, lockAll, adminsRes] = await Promise.all([
+  const [lockIp, adminsRes] = await Promise.all([
     tooMany('admin', `ip:${ip}`, 5, 15),
-    tooMany('admin', 'all', 30, 15),
     admin.from('users').select('id, username, role, active, auth_user_id, password_hash, is_super')
       // Üst yönetici önce denenir: iki hesap aynı şifreye sahip olsa bile 7899 hesabı kilitlenmez.
       .eq('role', 'admin').eq('active', true).order('is_super', { ascending: false }),
   ]);
-  if (lockIp || lockAll) throw new HttpError(429, 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.');
+  if (lockIp) throw new HttpError(429, 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.');
   const admins = check(adminsRes) || [];
 
   // Her hesabı dene (hesap sayısından bağımsız sabit süre için en az iki doğrulama)
@@ -28,7 +27,7 @@ export default handler(['POST'], async (req, body) => {
   if (admins.length < 2) verifyPassword(password, DUMMY_HASH);
 
   if (!user) {
-    await Promise.all([recordAttempt('admin', `ip:${ip}`, false), recordAttempt('admin', 'all', false), sleep(500)]);
+    await Promise.all([recordAttempt('admin', `ip:${ip}`, false), sleep(500)]);
     throw new HttpError(401, 'Şifre hatalı');
   }
 
