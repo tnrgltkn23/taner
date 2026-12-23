@@ -163,9 +163,9 @@ html[data-theme=kokpit] body.app .side-sub svg { display: block !important; }
 html[data-theme=kokpit] body.app #toast { bottom: 86px; }
 html[data-theme=kokpit] body.app .idle-toggle { background: #ffc94d; color: #2b1f00; }
 html[data-theme=kokpit] body.app .idle-box { bottom: 84px; width: min(320px, calc(100% - 40px)); }
-/* Cam menü (yönetici): saydam, arkasını kıran cam. Geniş ekranda üstte soldan sağa, 900px ve altında altta durur */
+/* Cam menü (yönetici): saydam, arkasını kıran cam. Geniş ekranda sayfanın tepesinde soldan sağa, aşağı inince ekranı takip etmez; 900px ve altında altta sabit durur */
 html[data-theme=kokpit] body.app.menu-cam { isolation: isolate; }
-html[data-theme=kokpit] body.app.menu-cam::before { content: ''; position: fixed; inset: 0 0 auto; height: 106px; z-index: 39; background: var(--ufuk, none) 0 3% / 250% auto no-repeat; -webkit-mask: linear-gradient(#000 76px, transparent); mask: linear-gradient(#000 76px, transparent); pointer-events: none; }
+html[data-theme=kokpit] body.app.menu-cam::before { content: ''; position: absolute; inset: 0 0 auto; height: 116px; z-index: -1; background: var(--ufuk, none) 0 3% / 250% auto no-repeat; -webkit-mask: linear-gradient(#000 58%, transparent); mask: linear-gradient(#000 58%, transparent); pointer-events: none; }
 html[data-theme=kokpit] body.app.menu-cam .side { --cam: linear-gradient(180deg, rgba(20, 30, 44, .3), rgba(10, 18, 30, .2)); --cam-ust: rgba(18, 26, 36, .6); --cam-kenar: rgba(255, 255, 255, .28); --cam-isik: rgba(255, 255, 255, .55); --cam-hover: rgba(255, 255, 255, .16); --cam-yazi: #fff; --cam-golge: 0 12px 34px rgba(0, 0, 0, .3); --cam-ton: brightness(.86); --cam-harf: 0 1px 2px rgba(0, 0, 0, .45); }
 html[data-theme=kokpit][data-mode=light] body.app.menu-cam .side:not([data-zemin]), html[data-theme=kokpit] body.app.menu-cam .side[data-zemin=acik] { --cam: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .16)); --cam-ust: rgba(255, 255, 255, .68); --cam-kenar: rgba(255, 255, 255, .6); --cam-isik: rgba(255, 255, 255, .95); --cam-hover: rgba(255, 255, 255, .38); --cam-yazi: #0f1c24; --cam-golge: 0 12px 34px rgba(20, 40, 60, .2); --cam-ton: brightness(1.1); --cam-harf: 0 0 6px rgba(255, 255, 255, .55); }
 html[data-theme=kokpit] body.app.menu-cam .side { background: none; border-color: transparent; border-radius: 26px; color: var(--cam-yazi); box-shadow: var(--cam-golge); text-shadow: var(--cam-harf); transition: color .25s; }
@@ -178,7 +178,7 @@ html[data-theme=kokpit] body.app.menu-cam .side-foot { border-left-color: var(--
 @media (min-width: 901px) {
   html[data-theme=kokpit] body.app.menu-cam { padding-top: 88px; }
   html[data-theme=kokpit] body.app.menu-cam main { padding-bottom: 60px; }
-  html[data-theme=kokpit] body.app.menu-cam .side { top: 14px; bottom: auto; width: calc(100% - 56px); max-width: 1424px; padding: 8px; gap: 6px; }
+  html[data-theme=kokpit] body.app.menu-cam .side { position: absolute; top: 14px; bottom: auto; width: calc(100% - 56px); max-width: 1424px; padding: 8px; gap: 6px; }
   html[data-theme=kokpit] body.app.menu-cam .side .side-logo { display: flex; flex: none; padding: 0 10px 0 6px; color: inherit; font-size: 13px; }
   html[data-theme=kokpit] body.app.menu-cam .side-logo img { height: 44px; }
   html[data-theme=kokpit] body.app.menu-cam .side-foot { margin-left: auto; }

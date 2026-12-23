@@ -34,7 +34,7 @@ export function setupCam(bar) {
   new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(draw, 80); }).observe(bar);
 }
 
-// Arkası: geniş ekranda panonun gökyüzü menüyle birlikte sabit durur, içerik altından geçer. Yazı rengi, menünün arkasına denk gelen yerin açıklığına göre seçilir.
+// Arkası: geniş ekranda menü sayfanın tepesinde, panonun gökyüzünün önünde durur. Yazı rengi, menünün arkasına denk gelen yerin açıklığına göre seçilir.
 function setupZemin(bar) {
   const pano = document.getElementById('pano'), root = document.documentElement, genis = matchMedia('(min-width: 901px)');
   const paint = () => {
