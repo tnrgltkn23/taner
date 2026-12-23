@@ -34,13 +34,13 @@ export function setupCam(bar) {
   new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(draw, 80); }).observe(bar);
 }
 
-// Arkası: sayfanın tepesinde panonun gökyüzü durur. Yazı rengi, menünün arkasına denk gelen yerin açıklığına göre seçilir.
+// Arkası: geniş ekranda panonun gökyüzü menüyle birlikte sabit durur, içerik altından geçer. Yazı rengi, menünün arkasına denk gelen yerin açıklığına göre seçilir.
 function setupZemin(bar) {
-  const pano = document.getElementById('pano'), root = document.documentElement;
+  const pano = document.getElementById('pano'), root = document.documentElement, genis = matchMedia('(min-width: 901px)');
   const paint = () => {
     const b = bar.getBoundingClientRect(), p = pano.getBoundingClientRect(), y = b.top + b.height / 2;
-    const gorsel = pano.dataset.pano && ((b.top < innerHeight / 2 && scrollY < 90) || (p.height && p.top < y && p.bottom > y));
-    bar.dataset.zemin = (gorsel ? pano.dataset.pano.endsWith('-aksam') || p.bottom - y < p.height * .14 && p.bottom > y : root.dataset.mode === 'dark') ? 'koyu' : 'acik';
+    const serit = genis.matches, gorsel = pano.dataset.pano && (serit || (p.height && p.top < y && p.bottom > y));
+    bar.dataset.zemin = (gorsel ? pano.dataset.pano.endsWith('-aksam') || !serit && p.bottom - y < p.height * .14 : root.dataset.mode === 'dark') ? 'koyu' : 'acik';
   };
   const image = () => { if (pano.dataset.pano) document.body.style.setProperty('--ufuk', `url(${document.getElementById('pano-bg').src})`); paint(); };
   new MutationObserver(image).observe(pano, { attributes: true, attributeFilter: ['data-pano'] });
