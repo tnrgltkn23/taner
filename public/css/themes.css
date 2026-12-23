@@ -163,6 +163,26 @@ html[data-theme=kokpit] body.app .side-sub svg { display: block !important; }
 html[data-theme=kokpit] body.app #toast { bottom: 86px; }
 html[data-theme=kokpit] body.app .idle-toggle { background: #ffc94d; color: #2b1f00; }
 html[data-theme=kokpit] body.app .idle-box { bottom: 84px; width: min(320px, calc(100% - 40px)); }
+/* Menü solda (yönetici): geniş ekranda dikey durur, 900px ve altında yukarıdaki gibi altta kalır */
+@media (min-width: 901px) {
+  html[data-theme=kokpit] body.app.menu-sol { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+  html[data-theme=kokpit] body.app.menu-sol main { padding-bottom: 60px; }
+  html[data-theme=kokpit] body.app.menu-sol .side { position: sticky; top: 14px; left: auto; bottom: auto; transform: none; width: auto; max-width: none; height: calc(100vh - 28px); margin: 14px 0 14px 14px; flex-direction: column; align-items: stretch; gap: 8px; padding: 16px 12px 12px; }
+  html[data-theme=kokpit] body.app.menu-sol .side-logo { display: flex; padding: 0 6px 10px; }
+  html[data-theme=kokpit] body.app.menu-sol .side-nav { flex-direction: column; gap: 4px; }
+  html[data-theme=kokpit] body.app.menu-sol .has-sub > nav { flex: 0 1 auto; min-height: 0; overflow: hidden auto; }
+  html[data-theme=kokpit] body.app.menu-sol .side :is(.side-nav button, .side-link) { width: 100%; gap: 11px; padding: 12px 14px; font-size: 14.5px; }
+  html[data-theme=kokpit] body.app.menu-sol .side > nav button:focus-visible { outline-offset: -2px; }
+  html[data-theme=kokpit] body.app.menu-sol .has-sub :is(.side-nav button, .side-link) svg:not(.up) { display: block; }
+  html[data-theme=kokpit] body.app.menu-sol .side-nav .up { margin-left: auto; transform: rotate(90deg); }
+  html[data-theme=kokpit] body.app.menu-sol .nav-badge { margin-left: auto; }
+  html[data-theme=kokpit] body.app.menu-sol .side-foot { display: block; margin: auto 0 0; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--border); }
+  html[data-theme=kokpit] body.app.menu-sol .side-sub { top: 0; bottom: auto; left: calc(100% + 10px); transform: translateX(-8px); }
+  html[data-theme=kokpit] body.app.menu-sol .side-sub.open { transform: none; }
+  html[data-theme=kokpit] body.app.menu-sol .side-sub::after { inset: 0 100% 0 auto; width: 26px; height: auto; }
+  html[data-theme=kokpit] body.app.menu-sol #toast { bottom: 24px; }
+  html[data-theme=kokpit] body.app.menu-sol .idle-box { bottom: 20px; }
+}
 
 /* Göstergeler */
 html[data-theme=kokpit] body.app .target-card .title { margin: 0; }
